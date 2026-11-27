@@ -1019,7 +1019,7 @@
         <section class="spelling-practice__card" role="dialog" aria-modal="true" aria-labelledby="spellingPracticeTitle">
           <button class="spelling-practice__close" type="button" aria-label="关闭拼写练习">×</button>
           <header class="spelling-practice__head">
-            <p class="eyebrow">DAILY 100 · SPELLING</p>
+            <p class="eyebrow" id="spellingPracticeEyebrow">DAILY 100 · SPELLING</p>
             <h2 id="spellingPracticeTitle">今日百词拼写</h2>
             <p id="spellingGroupStatus"></p>
           </header>
@@ -1060,16 +1060,29 @@
     return panel;
   }
 
-  function openSpellingPractice() {
-    const items = currentDailyWordEntries.map(({ item }) => item).filter(Boolean);
+  function openSpellingPractice(options = {}) {
+    const dailyItems = currentDailyWordEntries
+      .map(({ item }) => item)
+      .filter(Boolean);
+    const items = (Array.isArray(options.items) ? options.items : dailyItems)
+      .filter((item) => wordMap.has(item?.word));
+    const source = options.source || "daily";
+    const sessionKey = options.key || `daily:${activeDailyDateKey}`;
     if (!items.length) return;
-    if (!spellingSession || spellingSession.key !== activeDailyDateKey) {
+    if (
+      !spellingSession ||
+      spellingSession.key !== sessionKey ||
+      spellingSession.complete
+    ) {
       const groups = [];
       for (let index = 0; index < items.length; index += SPELLING_GROUP_SIZE) {
         groups.push(items.slice(index, index + SPELLING_GROUP_SIZE));
       }
       spellingSession = {
-        key: activeDailyDateKey,
+        key: sessionKey,
+        source,
+        title: options.title || "今日百词拼写",
+        eyebrow: options.eyebrow || "DAILY 100 · SPELLING",
         groups,
         total: items.length,
         groupIndex: 0,
@@ -1109,17 +1122,27 @@
     const panel = ensureSpellingPanel();
     const session = spellingSession;
     if (!session || panel.hidden) return;
+    panel.querySelector("#spellingPracticeEyebrow").textContent =
+      session.eyebrow || "DAILY 100 · SPELLING";
+    panel.querySelector("#spellingPracticeTitle").textContent =
+      session.title || "今日百词拼写";
     if (session.complete) {
       panel.querySelector("#spellingGroupStatus").textContent =
         `已完成 ${session.total} 个单词`;
       panel.querySelector(".spelling-practice__progress i").style.width = "100%";
       panel.querySelector("#spellingPart").textContent = "";
-      panel.querySelector("#spellingMeaning").textContent = "今日百词拼写全部完成";
+      panel.querySelector("#spellingMeaning").textContent =
+        session.source === "marked"
+          ? "今日标记词拼写全部完成"
+          : "今日百词拼写全部完成";
       panel.querySelector("[data-spelling-audio]").hidden = true;
       panel.querySelector(".spelling-practice__input").hidden = true;
       panel.querySelector(".spelling-practice__check").hidden = true;
       panel.querySelector("#spellingFeedback").className = "spelling-practice__feedback is-correct";
-      panel.querySelector("#spellingFeedback").textContent = "所有分组和重拼词均已完成。";
+      panel.querySelector("#spellingFeedback").textContent =
+        session.source === "marked"
+          ? "所有标记词、分组和重拼词均已完成，今日复习记录已保存。"
+          : "所有分组和重拼词均已完成。";
       return;
     }
     const item = currentSpellingItem();
@@ -1194,6 +1217,11 @@
     input.disabled = true;
     feedback.className = "spelling-practice__feedback is-correct";
     feedback.textContent = "拼写正确。";
+    if (session.source === "marked") {
+      markedReviewCompleted.add(item.word);
+      persistMarkedReview();
+      renderMarkedWords();
+    }
     window.clearTimeout(spellingAdvanceTimer);
     spellingAdvanceTimer = window.setTimeout(() => {
       session.index += 1;
@@ -2066,8 +2094,8 @@
     start.disabled = items.length === 0;
     start.textContent = items.length
       ? reviewedCount >= items.length
-        ? "再次浏览今日词"
-        : "开始今日复习"
+        ? "再拼一遍今日单词"
+        : "开始今日拼写复习"
       : "暂无标记词";
     clear.disabled = items.length === 0;
     empty.hidden = items.length > 0;
@@ -2134,21 +2162,23 @@
   }
 
   function openMarkedReview(startIndex = 0) {
-    const words = orderedMarkedItems();
-    if (!words.length) return;
-    const unreviewedIndex = words.findIndex(
+    const allWords = orderedMarkedItems();
+    const pendingWords = allWords.filter(
       (item) => !markedReviewCompleted.has(item.word)
     );
-    markedReviewSession = {
-      words,
-      index: Math.max(0, unreviewedIndex >= 0 ? unreviewedIndex : startIndex),
-      revealed: false
-    };
-    renderMarkedReview();
-    const overlay = document.getElementById("markedReviewOverlay");
-    overlay.hidden = false;
-    document.body.classList.add("is-marked-review-open");
-    document.getElementById("markedReviewClose").focus();
+    const reviewedWords = allWords.filter((item) =>
+      markedReviewCompleted.has(item.word)
+    );
+    const words = [...pendingWords, ...reviewedWords];
+    if (!words.length) return;
+    const signature = words.map((item) => item.word).join("|");
+    openSpellingPractice({
+      items: words,
+      source: "marked",
+      key: `marked:${dateKey}:${hashText(signature)}:${startIndex}`,
+      eyebrow: `MARKED WORDS · ${dateKey}`,
+      title: "今日标记词拼写"
+    });
   }
 
   function closeMarkedReview() {
@@ -3019,6 +3049,7 @@
         hideWordMeaningPopover();
         closeWord();
         closeMarkedReview();
+        closeSpellingPractice();
       }
     });
     window.addEventListener("scroll", hideWordMeaningPopover, {

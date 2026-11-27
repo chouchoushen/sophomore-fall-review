@@ -1512,6 +1512,10 @@ body.spelling-open {
   display: none;
 }
 
+.spelling-practice [hidden] {
+  display: none !important;
+}
+
 .spelling-practice__card {
   position: relative;
   width: min(610px, 100%);
