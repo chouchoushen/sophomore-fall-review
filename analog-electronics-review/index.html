@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="模拟电子技术互动复习站：半导体器件、放大电路基本原理、频率响应与功率放大电路。">
+  <meta name="description" content="模拟电子技术互动复习站：半导体器件、放大电路、频率响应、功率放大与集成运算放大电路。">
   <title>模拟电子技术知识主线</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="./css/styles.css?v=20261106-mobile-layout">
+  <link rel="stylesheet" href="./css/styles.css?v=20261201-opamp-r3">
 </head>
 <body>
   <a class="skip-link" href="#courseContent">跳到知识内容</a>
@@ -18,10 +18,10 @@
         <p class="eyebrow">ANALOG ELECTRONICS · 2026</p>
         <h1>模拟电子技术<span>知识主线</span></h1>
         <p class="hero__lead">
-          从器件与等效模型走到频率响应，再进入功率放大电路的输出功率、效率和失真分析。
+          从器件与等效模型走到频率响应，再进入功率放大与集成运放：掌握电流源偏置、差分输入、共模抑制和理想运放模型。
         </p>
         <div class="hero__stats" aria-label="站点统计">
-          <span><strong>4</strong> 个章节</span>
+          <span><strong>5</strong> 个章节</span>
           <span><strong id="totalKnowledge">0</strong> 个知识点</span>
           <span><strong id="totalFigures">0</strong> 张笔记图</span>
           <span><strong id="totalQuizQuestions">0</strong> 道自测</span>
@@ -114,9 +114,9 @@
         </div>
 
         <nav class="rail__actions" aria-label="冲刺入口">
-          <a href="#assessment">通关自测 <span>24 题</span></a>
-          <a href="#formulaSheet">公式速查 <span>16 组</span></a>
-          <a href="#examWorkflow">解题流程 <span>5 步</span></a>
+          <a href="#assessment">通关自测 <span>34 题</span></a>
+          <a href="#formulaSheet">公式速查 <span>24 组</span></a>
+          <a href="#examWorkflow">解题流程 <span>6 步</span></a>
         </nav>
       </div>
     </aside>
@@ -124,7 +124,7 @@
     <main id="courseContent" class="main">
       <section class="assessment" id="assessment" aria-labelledby="assessmentTitle">
         <div class="assessment__intro">
-          <p class="eyebrow">CHECKPOINT · 24 QUESTIONS</p>
+          <p class="eyebrow">CHECKPOINT · 34 QUESTIONS</p>
           <h2 id="assessmentTitle">先做题，再决定回看哪一章</h2>
           <p>
             每道题提交后立即显示解析。全部完成后会按章节给出正确率，并保留本次作答记录。
@@ -146,7 +146,7 @@
           </div>
           <div class="quiz-dashboard" aria-live="polite">
             <div class="quiz-dashboard__status">
-              <strong id="quizProgressText">已答 0 / 24</strong>
+              <strong id="quizProgressText">已答 0 / 34</strong>
               <span id="quizScoreText">答对 0 题</span>
             </div>
             <div class="quiz-dashboard__track" aria-hidden="true">
@@ -283,6 +283,46 @@
                 <td>$\beta\approx\beta_1\beta_2,\quad r_{be}\approx r_{be1}+(1+\beta_1)r_{be2}$</td>
                 <td>扩大电流驱动能力；谁直接接出等效基极，谁就是前管，复合管类型与前管相同。</td>
               </tr>
+              <tr>
+                <td>镜像电流源</td>
+                <td>$I_{REF}\approx\dfrac{V_{CC}-U_{BE}}{R},\quad I_{C2}\approx I_{REF}$</td>
+                <td>第二式要求器件匹配且两管处于相同工作区。</td>
+              </tr>
+              <tr>
+                <td>比例电流源</td>
+                <td>$I_{REF}R_1\approx I_{C2}R_2$</td>
+                <td>两管 $U_{BE}$ 近似相等，忽略基极电流分流。</td>
+              </tr>
+              <tr>
+                <td>微电流源</td>
+                <td>$U_T\ln\dfrac{I_{C1}}{I_{C2}}\approx I_{C2}R_e$</td>
+                <td>发射极电阻把很小的电流差转换成可用的 $U_{BE}$ 差值，通常需要数值求解。</td>
+              </tr>
+              <tr>
+                <td>差模/共模分解</td>
+                <td>$u_{id}=u_{i1}-u_{i2},\quad u_{ic}=\dfrac{u_{i1}+u_{i2}}2$</td>
+                <td>任意输入先分解，再分别乘对应增益。</td>
+              </tr>
+              <tr>
+                <td>差分输出叠加</td>
+                <td>$u_o=A_{ud}u_{id}+A_{uc}u_{ic}$</td>
+                <td>增益与输出必须采用同一单端/双端定义。</td>
+              </tr>
+              <tr>
+                <td>共模抑制比</td>
+                <td>$K_{CMR}=\left|\dfrac{A_{ud}}{A_{uc}}\right|,\quad K_{CMR}(\mathrm{dB})=20\lg\left|\dfrac{A_{ud}}{A_{uc}}\right|$</td>
+                <td>越大越好；理想完全对称时 $K_{CMR}\to\infty$。</td>
+              </tr>
+              <tr>
+                <td>开环差模增益</td>
+                <td>$A_{od}=\dfrac{u_o}{u_{i+}-u_{i-}},\quad A_{od}(\mathrm{dB})=20\lg|A_{od}|$</td>
+                <td>理想运放 $A_{od}\to\infty$；开环大信号很容易饱和。</td>
+              </tr>
+              <tr>
+                <td>理想运放线性区</td>
+                <td>$u_+\approx u_-,\quad i_+\approx i_-\approx0$</td>
+                <td>虚短要求负反馈且未饱和；虚断来自理想输入电阻。</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -292,7 +332,7 @@
         <div class="section-heading">
           <div>
             <p class="eyebrow">ANSWER PROTOCOL</p>
-            <h2 id="examWorkflowTitle">五类题的落笔顺序</h2>
+            <h2 id="examWorkflowTitle">六类题的落笔顺序</h2>
           </div>
           <p>不确定时先写“判断依据—所用模型—计算结果—合理性检查”，过程本身就能拿分。</p>
         </div>
@@ -347,6 +387,16 @@
               <li>纯乙类检查交越失真；甲乙类检查静态偏置、热稳定和偏置支路故障。</li>
             </ol>
           </article>
+          <article>
+            <span>06 · 集成运放</span>
+            <h3>先分信号，再判工作区</h3>
+            <ol>
+              <li>先判断题目在问内部结构、偏置电流、差分放大器，还是外部闭环应用。</li>
+              <li>差分输入先拆成 $u_{id}$ 与 $u_{ic}$，并确认输出采用单端还是双端定义。</li>
+              <li>理想运放先检查负反馈和输出摆幅；只有线性区才能使用虚短，虚断还要看输入电阻近似。</li>
+              <li>最后用 $u_o=A_{ud}u_{id}+A_{uc}u_{ic}$ 计算，并检查 CMRR、极性和单位。</li>
+            </ol>
+          </article>
         </div>
       </section>
 
@@ -368,19 +418,20 @@
 
   <footer class="footer">
     <p>模拟电子技术互动复习站 · 内容整理自你提供的模电图片与笔记</p>
-    <p>知识卡 · 24 题通关自测 · 公式速查 · 解题流程 · 进度保存在当前浏览器</p>
+    <p>知识卡 · 34 题通关自测 · 公式速查 · 解题流程 · 进度保存在当前浏览器</p>
   </footer>
 
   <script defer src="./vendor/katex/katex.min.js"></script>
   <script defer src="./vendor/katex/contrib/auto-render.min.js"></script>
-  <script defer src="../weekly-quiz.js?v=20261106-power-text"></script>
-  <script defer src="./js/course-data.js?v=20261106-power-text"></script>
-  <script defer src="./js/power-amplifier-data.js?v=20261106-power-explain"></script>
-  <script defer src="./js/quiz-data.js?v=20261106-power-text"></script>
-  <script defer src="./js/weekly-variants.js?v=20261106-power-text"></script>
-  <script defer src="./js/app.js?v=20261106-power-text"></script>
-  <script defer src="./js/practice.js?v=20261106-power-text"></script>
-  <script defer src="../knowledge-annotations.js?v=20261106-annotations-sync2"></script>
-  <script defer src="../portal-back.js?v=20261106"></script>
+  <script defer src="../weekly-quiz.js?v=20261201-opamp"></script>
+  <script defer src="./js/course-data.js?v=20261201-opamp"></script>
+  <script defer src="./js/power-amplifier-data.js?v=20261201-opamp"></script>
+  <script defer src="./js/integrated-opamp-data.js?v=20261201-opamp"></script>
+  <script defer src="./js/quiz-data.js?v=20261201-opamp"></script>
+  <script defer src="./js/weekly-variants.js?v=20261201-opamp"></script>
+  <script defer src="./js/app.js?v=20261201-opamp"></script>
+  <script defer src="./js/practice.js?v=20261201-opamp"></script>
+  <script defer src="../knowledge-annotations.js?v=20261201-opamp"></script>
+  <script defer src="../portal-back.js?v=20261201-opamp"></script>
 </body>
 </html>

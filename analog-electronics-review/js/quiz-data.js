@@ -1,11 +1,12 @@
 window.ANALOG_QUIZ = {
   title: "模电通关自测",
-  subtitle: "24 道题覆盖四章主线；先独立作答，再用解析定位缺口。",
+  subtitle: "34 道题覆盖五章主线；先独立作答，再用解析定位缺口。",
   chapterLabels: {
     devices: "半导体器件",
     amplifiers: "放大电路基本原理",
     frequency: "频率响应",
-    "power-amplifiers": "功率放大电路"
+    "power-amplifiers": "功率放大电路",
+    "integrated-opamps": "集成运算放大电路"
   },
   questions: [
     {
@@ -305,6 +306,136 @@ window.ANALOG_QUIZ = {
       answer: 2,
       explanation:
         "前管的发射极电流近似成为后管的基极电流，经两级电流放大后，总电流增益近似为 $\\beta\\approx\\beta_1\\beta_2$。增加复合管是为了扩大电流驱动能力；其 NPN/PNP 类型由直接接出等效基极的前管决定。"
+    },
+    {
+      id: "q25",
+      chapter: "integrated-opamps",
+      topic: "集成运放与比较器",
+      prompt: "关于集成运放和集成比较器，下列说法最准确的是？",
+      options: [
+        "两者完全相同，任何情况下都能使用虚短",
+        "比较器通常工作在开环或正反馈，输出重点是为高、低电平",
+        "集成运放只能用于比较输入大小",
+        "比较器一定存在负反馈并保持线性放大"
+      ],
+      answer: 1,
+      explanation:
+        "两类器件内部都利用高增益级，但用途不同。比较器通常处于开环或正反馈，输出接近高、低电平，不能默认满足虚短；运放在负反馈线性区才可使用虚短。"
+    },
+    {
+      id: "q26",
+      chapter: "integrated-opamps",
+      topic: "输入级目标",
+      prompt: "集成运放输入级最希望具备哪组特征？",
+      options: [
+        "输入电阻小、共模增益大、温漂大",
+        "输入电阻大、差模增益大、共模增益小",
+        "输出电阻大、静态电流大、无对称性",
+        "只放大共模信号，不放大差模信号"
+      ],
+      answer: 1,
+      explanation:
+        "输入级通常采用差分放大电路，希望 $R_i$ 大、$A_{ud}$ 大、$A_{uc}$ 小，并具有较强温漂抑制能力和较小静态电流。"
+    },
+    {
+      id: "q27",
+      chapter: "integrated-opamps",
+      topic: "镜像电流源",
+      prompt: "镜像电流源中 $V_{CC}=12\\,\\mathrm V$，$U_{BE}=0.7\\,\\mathrm V$，$R=11.3\\,\\mathrm{k\\Omega}$。参考电流约为？",
+      options: ["0.1 mA", "1 mA", "10 mA", "11.3 mA"],
+      answer: 1,
+      explanation:
+        "$I_{REF}\\approx(V_{CC}-U_{BE})/R=(12-0.7)/11.3\\,\\mathrm{k\\Omega}=1\\,\\mathrm{mA}$。若两管完全匹配，输出电流也约为 1 mA。"
+    },
+    {
+      id: "q28",
+      chapter: "integrated-opamps",
+      topic: "比例电流源",
+      prompt: "比例电流源中 $I_{REF}=1\\,\\mathrm{mA}$、$R_1=10\\,\\mathrm{k\\Omega}$、$R_2=20\\,\\mathrm{k\\Omega}$，在相同 $U_{BE}$ 近似下 $I_{C2}$ 约为？",
+      options: ["0.25 mA", "0.5 mA", "1 mA", "2 mA"],
+      answer: 1,
+      explanation:
+        "$I_{C2}\\approx I_{REF}R_1/R_2=1\\times10/20=0.5\\,\\mathrm{mA}$。比例由两个电阻决定，前提是两管近似匹配。"
+    },
+    {
+      id: "q29",
+      chapter: "integrated-opamps",
+      topic: "微电流源",
+      prompt: "在镜像电流源输出管发射极串联 $R_e$ 后，能够获得较小输出电流的主要原因是？",
+      options: [
+        "$R_e$ 使输出端直接短路",
+        "很小的 $I_{E2}R_e$ 会造成两管 $U_{BE}$ 差，而 $U_{BE}$ 与电流近似成对数关系",
+        "接入 $R_e$ 后两只晶体管不再受偏置控制",
+        "输出电流总等于 $V_{CC}/R_e$"
+      ],
+      answer: 1,
+      explanation:
+        "微电流源利用 $U_{BE1}=U_{BE2}+I_{E2}R_e$。晶体管 $U_{BE}$ 与 $I_C$ 近似呈对数关系，因此很小的电阻压差就可以对应明显很小的输出电流。"
+    },
+    {
+      id: "q30",
+      chapter: "integrated-opamps",
+      topic: "有源负载",
+      prompt: "恒流源被用作集成运放中间级的有源负载，最直接的目的之一是？",
+      options: [
+        "把交流等效电阻降为零",
+        "提供较大的交流等效输出电阻，从而提高电压增益",
+        "取消输入级的差分结构",
+        "让输出级失去带负载能力"
+      ],
+      answer: 1,
+      explanation:
+        "恒流源的直流压降不必很大，但交流等效电阻可以很高。用于集电极负载后，可在相同静态电流下提高中间级电压增益。"
+    },
+    {
+      id: "q31",
+      chapter: "integrated-opamps",
+      topic: "差模/共模分解",
+      prompt: "差分输入 $u_{i1}=1.2\\,\\mathrm V$、$u_{i2}=0.8\\,\\mathrm V$，其差模和共模分量分别是？",
+      options: [
+        "$u_{id}=0.4\\,\\mathrm V,\\ u_{ic}=1.0\\,\\mathrm V$",
+        "$u_{id}=2.0\\,\\mathrm V,\\ u_{ic}=0.2\\,\\mathrm V$",
+        "$u_{id}=0.2\\,\\mathrm V,\\ u_{ic}=0.4\\,\\mathrm V$",
+        "$u_{id}=1.0\\,\\mathrm V,\\ u_{ic}=0.4\\,\\mathrm V$"
+      ],
+      answer: 0,
+      explanation:
+        "$u_{id}=u_{i1}-u_{i2}=0.4\\,\\mathrm V$；$u_{ic}=(1.2+0.8)/2=1.0\\,\\mathrm V$。"
+    },
+    {
+      id: "q32",
+      chapter: "integrated-opamps",
+      topic: "输出叠加",
+      prompt: "若 $A_{ud}=100$、$A_{uc}=0.01$、$u_{id}=10\\,\\mathrm{mV}$、$u_{ic}=2\\,\\mathrm V$，输出电压约为？",
+      options: ["0 V", "1.00 V", "1.02 V", "4.02 V"],
+      answer: 2,
+      explanation:
+        "$u_o=A_{ud}u_{id}+A_{uc}u_{ic}=100\\times0.01+0.01\\times2=1+0.02=1.02\\,\\mathrm V$。共模项虽小，在大共模输入下仍可能形成可观的输出误差。"
+    },
+    {
+      id: "q33",
+      chapter: "integrated-opamps",
+      topic: "理想共模抑制比",
+      prompt: "完全对称差分放大电路在理想情况下的共模抑制比应为？",
+      options: ["$K_{CMR}=0$", "$K_{CMR}=1$", "$K_{CMR}\\to\\infty$", "$K_{CMR}=-1$"],
+      answer: 2,
+      explanation:
+        "完全对称时理想共模增益 $A_{uc}=0$，而差模增益有限，因此 $|A_{ud}/A_{uc}|\\to\\infty$。新增提纲中的 0 应按定义判定为笔误。"
+    },
+    {
+      id: "q34",
+      chapter: "integrated-opamps",
+      topic: "虚短适用条件",
+      prompt: "理想运放“虚短”成立的必要场景是？",
+      options: [
+        "任何开环比较器电路",
+        "输出已经饱和到正电源轨",
+        "存在负反馈、运放工作在线性区且输出未饱和",
+        "两输入端都必须接地"
+      ],
+      answer: 2,
+      explanation:
+        "虚短来自理想运放的高开环增益与负反馈共同作用。进入饱和区后，两输入电压不再被约束到相等，虚短不成立；虚断则由理想输入电阻决定。"
     }
   ]
 };

@@ -1,7 +1,7 @@
 window.ANALOG_COURSE = {
   title: "模拟电子技术",
-  subtitle: "半导体器件、放大电路与频率响应",
-  updatedAt: "2026-11-05",
+  subtitle: "器件、放大、频率响应、功率放大与集成运放",
+  updatedAt: "2026-12-01",
   chapters: [
     {
       id: "devices",

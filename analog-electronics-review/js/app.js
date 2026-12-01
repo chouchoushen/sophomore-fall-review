@@ -8,6 +8,9 @@
   if (window.ANALOG_POWER_AMPLIFIER_CHAPTER) {
     COURSE.chapters.push(window.ANALOG_POWER_AMPLIFIER_CHAPTER);
   }
+  if (window.ANALOG_INTEGRATED_OPAMP_CHAPTER) {
+    COURSE.chapters.push(window.ANALOG_INTEGRATED_OPAMP_CHAPTER);
+  }
 
   const TYPE_META = {
     definition: { label: "概念", filter: "概念与器件" },

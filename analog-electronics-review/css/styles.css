@@ -800,6 +800,10 @@ a {
   gap: .8rem;
 }
 
+.quiz-card__top {
+  flex-wrap: wrap;
+}
+
 .quiz-card__top label {
   display: flex;
   align-items: center;
@@ -1390,6 +1394,14 @@ a {
   border-radius: 4px;
   color: var(--muted);
   font: .64rem var(--sans);
+}
+
+.chapter[data-chapter="integrated-opamps"] .chapter-intro {
+  grid-template-columns: 1fr;
+}
+
+.chapter[data-chapter="integrated-opamps"] .focus-list {
+  justify-content: flex-start;
 }
 
 .theme-block {
