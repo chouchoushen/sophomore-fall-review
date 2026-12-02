@@ -66,6 +66,8 @@
   });
 
   const WORD_KEY = "cet4-review.mastered.v1";
+  const MARKED_WORD_KEY = "cet4-review.marked.v1";
+  const MARKED_REVIEW_KEY = "cet4-review.marked-review.v1";
   const DAILY_WORD_HISTORY_KEY = "cet4-review.daily-100-history.v1";
   const DAILY_WORD_COUNT = 100;
   const DAILY_REVIEW_COUNT = 6;
@@ -85,6 +87,8 @@
   let dailyWordHistory = readJson(DAILY_WORD_HISTORY_KEY, {});
   let wordDailyEditions = new Map();
   const mastered = new Set(readJson(WORD_KEY, []));
+  const storedMarkedWords = readJson(MARKED_WORD_KEY, []);
+  let markedWords = new Set();
   const MEMORY_META = {
     roots: { label: "词根构词", short: "词根" },
     collocation: { label: "搭配记忆", short: "搭配" },
@@ -96,7 +100,7 @@
     { id: "adj.", label: "形容词", volume: "卷三", description: "性质、状态与程度" },
     { id: "adv.", label: "副词", volume: "卷四", description: "方式、时间与趋势" }
   ];
-  const TOPIC_ORDER = [
+  const DAILY_FOCUS_TOPICS = [
     "学习",
     "心情",
     "工作",
@@ -156,12 +160,191 @@
     effectively: "效率",
     readily: "心情"
   };
+  const TOPIC_ORDER = [
+    "学习",
+    "工作",
+    "心情",
+    "态度",
+    "人际交流",
+    "传统",
+    "现代科技",
+    "外貌特征",
+    "环境自然",
+    "社会制度",
+    "经济商业",
+    "法律安全",
+    "健康医学",
+    "变化发展",
+    "连接词",
+    "时间频率",
+    "空间建筑",
+    "动作行为",
+    "日常生活",
+    "交通出行",
+    "文学艺术",
+    "体育娱乐",
+    "效率",
+    "综合表达"
+  ];
+  const COARSE_TOPIC_MAP = {
+    学习: "学习",
+    心情: "心情",
+    工作: "工作",
+    交流: "人际交流",
+    变化: "变化发展",
+    社会: "社会制度",
+    建筑与空间: "空间建筑",
+    环境: "环境自然",
+    科技与创新: "现代科技",
+    效率: "效率",
+    综合表达: "综合表达"
+  };
+  const CONNECTOR_WORDS = new Set([
+    "and", "but", "or", "nor", "yet", "so", "for", "although", "though",
+    "because", "since", "unless", "while", "whereas", "whether", "if",
+    "however", "therefore", "moreover", "furthermore", "besides", "otherwise",
+    "nevertheless", "meanwhile", "consequently", "accordingly", "thus",
+    "hence", "also", "still", "instead", "rather", "whereby", "whilst",
+    "after", "before", "until", "once", "when", "whenever", "where", "wherever",
+    "despite", "except", "beside", "beyond", "within", "without", "among"
+  ]);
+  const TOPIC_RULES = [
+    ["连接词", /\b(connector|conjunction|however|therefore|moreover|whereas|although|nevertheless|furthermore)\b/i],
+    ["传统", /传统|习俗|民俗|古典|古代|历史|宗教|礼仪|祖先|遗产|traditional|convention|custom|classic|ancient|historic|heritage|ritual|folk/i],
+    ["文学艺术", /文学|艺术|音乐|绘画|电影|小说|诗歌|戏剧|literature|art|music|paint|film|novel|poem|drama|theater/i],
+    ["现代科技", /科技|计算机|网络|数字|数据|人工智能|软件|硬件|电子|自动化|机器人|technology|technical|computer|digital|network|internet|software|hardware|electronic|algorithm|automation|robot|cyber|virtual|online|data/i],
+    ["外貌特征", /外貌|容貌|长相|外表|美丽|漂亮|英俊|丑陋|身材|体重|身高|瘦|胖|表情|appearance|beautiful|pretty|handsome|ugly|attractive|slim|thin|fat|height|figure|facial|physique/i],
+    ["态度", /态度|赞成|反对|支持|批评|怀疑|信任|尊重|忽视|包容|拒绝|接受|积极|消极|乐观|悲观|attitude|support|oppose|approve|disapprove|doubt|trust|respect|ignore|toleran|criticiz|positive|negative|optimis|pessimis|hostile|friendly/i],
+    ["心情", /心情|情绪|高兴|快乐|悲伤|痛苦|害怕|恐惧|愤怒|焦虑|担忧|失望|孤独|欣慰|emotion|mood|happy|sad|anger|angry|fear|afraid|anxiety|anxious|worry|joy|grief|lonely|delight|upset/i],
+    ["经济商业", /经济|商业|贸易|市场|金融|银行|投资|价格|成本|利润|公司|企业|econom|business|trade|market|finance|bank|invest|price|cost|profit|company|corporate|commerce|money/i],
+    ["法律安全", /法律|法规|法院|犯罪|警察|安全|战争|军事|武器|法律|law|legal|court|crime|criminal|police|safety|security|war|military|weapon|defen[cs]e/i],
+    ["健康医学", /健康|疾病|医学|医院|医生|治疗|药物|身体|health|disease|medical|medicine|doctor|hospital|treatment|drug|therapy|illness|injury/i],
+    ["环境自然", /环境|自然|生态|气候|污染|能源|动物|植物|海洋|森林|environment|nature|ecolog|climate|pollution|energy|animal|plant|forest|ocean|wildlife/i],
+    ["交通出行", /交通|车辆|汽车|道路|铁路|机场|航班|旅行|运输|traffic|vehicle|car|road|rail|airport|flight|travel|transport|journey/i],
+    ["空间建筑", /建筑|房屋|空间|城市|地区|位置|结构|桥梁|道路|architect|building|house|space|city|region|location|structure|bridge|construction/i],
+    ["学习", /学习|教育|学生|学校|课程|知识|考试|研究|理论|阅读|写作|算术|数学|字母表|study|learn|education|student|school|course|knowledge|exam|research|theory|read|write|arithmetic|mathematics|alphabet/i],
+    ["工作", /工作|职业|职位|员工|管理|项目|任务|就业|资源|分配|work|job|career|employee|management|project|task|employ|office|resource|distribut/i],
+    ["人际交流", /交流|沟通|通信|通讯|语言|说话|表达|讨论|采访|消息|函件|文字|单词|词汇|communication|communicate|language|speak|express|discussion|interview|message|conversation|word|vocabulary|correspond/i],
+    ["时间频率", /时间|时期|频率|经常|偶尔|以后|以前|每天|time|period|frequency|often|sometimes|daily|annual|regular|frequent/i],
+    ["体育娱乐", /体育|运动|比赛|娱乐|游戏|旅游|sport|exercise|match|entertainment|game|travel|hobby/i],
+    ["动作行为", /行为|动作|移动|操作|改变|制造|建立|action|behav|move|operate|change|create|build|make/i],
+    ["变化发展", /变化|发展|增长|减少|提高|下降|改革|change|develop|growth|increase|decrease|improve|decline|reform|transform/i],
+    ["社会制度", /社会|政府|公共|制度|社区|文化|群体|society|social|government|public|institution|community|culture|group/i],
+    ["效率", /效率|快速|有效|方便|节省|efficiency|efficient|effective|rapid|quick|convenient|save/i],
+    ["日常生活", /生活|家庭|饮食|衣服|购物|住宿|住宅|日常|life|family|food|clothing|shopping|accommodation|housing|daily|home/i]
+  ];
+
+  function classifyWordTopic(item) {
+    const word = String(item.word || "").toLowerCase();
+    if (CONNECTOR_WORDS.has(word)) return "连接词";
+    const text = `${word} ${item.meaning || ""}`;
+    for (const [topic, pattern] of TOPIC_RULES) {
+      if (pattern.test(text)) return topic;
+    }
+    return "综合表达";
+  }
+
+  function getWordTopic(item) {
+    return item?.detailedTopic || classifyWordTopic(item);
+  }
+
+  function relationWordAllowed(word) {
+    return (
+      word &&
+      word.length <= 60 &&
+      /^[a-z][a-z' -]*$/i.test(word) &&
+      !/^(unknown|none|n a)$/i.test(word)
+    );
+  }
+
+  function buildRelatedVocabulary() {
+    const records = new Map();
+    const add = (rawWord, kind, parent) => {
+      const word = String(rawWord || "").trim().toLowerCase();
+      if (!relationWordAllowed(word) || wordMap.has(word)) return;
+      if (!records.has(word)) {
+        records.set(word, {
+          word,
+          kinds: new Set(),
+          parents: new Map()
+        });
+      }
+      const record = records.get(word);
+      record.kinds.add(kind);
+      if (!record.parents.has(parent.word)) record.parents.set(parent.word, parent);
+    };
+
+    DATA.vocabulary.forEach((item) => {
+      (item.synonyms || []).forEach((word) => add(word, "近义词", item));
+      (item.similar || []).forEach((word) => add(word, "形近词", item));
+      (item.memory?.family || []).forEach((word) => add(word, "同族词", item));
+      Object.entries(item.forms || {}).forEach(([pos, values]) => {
+        (Array.isArray(values) ? values : [values]).forEach((word) =>
+          add(word, "衍生词", { ...item, relationPart: pos })
+        );
+      });
+    });
+
+    records.forEach((record) => {
+      const parents = [...record.parents.values()];
+      const parent = parents[0];
+      const lexiconValue = Object.prototype.hasOwnProperty.call(WORD_LEXICON, record.word)
+        ? WORD_LEXICON[record.word]
+        : "";
+      const lexiconText = typeof lexiconValue === "string" ? lexiconValue : "";
+      const lexiconPart = lexiconText.match(/^(n|v|adj|adv|prep|conj|pron|num|art|int)\./i)?.[1];
+      const parentPart = record.word.includes(" ")
+        ? parent.part
+        : [lexiconPart ? `${lexiconPart.toLowerCase()}.` : parent.relationPart || parent.part?.[0] || "n."];
+      const kindLabel = [...record.kinds].join("、");
+      const meaning = lexiconText
+        ? compactMeaning(lexiconText.replace(/^(n|v|adj|adv|prep|conj|pron|num|art|int)\.\s*/i, ""))
+        : `${kindLabel}：与 ${parents.slice(0, 3).map((item) => item.word).join("、")} 相关`;
+      const relatedItem = {
+        word: record.word,
+        ipa: "",
+        part: parentPart,
+        level: "四级关联词",
+        meaning,
+        topic: parent.topic,
+        synonyms: record.kinds.has("近义词") ? parents.map((item) => item.word).slice(0, 4) : [],
+        similar: record.kinds.has("形近词") ? parents.map((item) => item.word).slice(0, 4) : [],
+        forms: {},
+        collocations: [],
+        example: "",
+        exampleZh: "",
+        exampleKind: "sentence",
+        memory: { type: "context", collocations: [] },
+        isCore: false,
+        isRelatedOnly: true,
+        relatedParents: parents.map((item) => item.word).slice(0, 6),
+        relationKinds: [...record.kinds]
+      };
+      relatedItem.detailedTopic = classifyWordTopic(relatedItem);
+      relatedVocabulary.set(record.word, relatedItem);
+      wordMap.set(record.word, relatedItem);
+    });
+  }
+
+  const relatedVocabulary = new Map();
+  DATA.vocabulary.forEach((item) => {
+    item.detailedTopic = classifyWordTopic(item);
+  });
+  buildRelatedVocabulary();
+  markedWords = new Set(
+    (Array.isArray(storedMarkedWords) ? storedMarkedWords : [])
+      .filter((word) => wordMap.has(word))
+  );
   let articleOffset = 0;
   let dailyReadingExam = null;
   let dailyListeningExam = null;
   let wordQuery = "";
   let wordPos = "all";
   let wordMemory = "all";
+  let wordTopic = "all";
+  let markedGroupMode = "memory";
+  let markedReviewSession = null;
+  let markedReviewCompleted = new Set();
   let activeDay = 0;
   let activeDailyDateKey = null;
   let dailyWordGroupMode = "part";
@@ -181,13 +364,20 @@
   const now = new Date();
   const dayIndex = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
   const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const storedMarkedReview = readJson(MARKED_REVIEW_KEY, {});
+  if (storedMarkedReview.date === dateKey && Array.isArray(storedMarkedReview.reviewed)) {
+    markedReviewCompleted = new Set(storedMarkedReview.reviewed);
+  }
   document.getElementById("headerDate").textContent = dateKey;
-  document.getElementById("vocabularyCount").textContent = DATA.vocabulary.length;
+  document.getElementById("vocabularyCount").textContent =
+    DATA.vocabulary.length + relatedVocabulary.size;
   activeDailyDateKey = dateKey;
   ensureDailyWordSet(now);
   rebuildWordDailyEditionMap();
 
   renderDailyArticle();
+  renderMarkedWords();
+  renderWordTopicFilters();
   renderWordList();
   queueMicrotask(renderRootGlossary);
   renderMockLabels();
@@ -254,7 +444,7 @@
         DATA.articles.find((item) => item.id === stored?.articleId) ||
         DATA.articles[seed % DATA.articles.length];
       const focusTopic =
-        stored?.focusTopic || TOPIC_ORDER[seed % TOPIC_ORDER.length];
+        stored?.focusTopic || DAILY_FOCUS_TOPICS[seed % DAILY_FOCUS_TOPICS.length];
 
       if (
         stored?.selectionVersion === DAILY_SELECTION_VERSION &&
@@ -515,7 +705,10 @@
       value.replace(/[的地得了和与或是一在有为；，、]/g, "")
     )];
 
-    return DATA.vocabulary
+    const searchPool = isChinese
+      ? DATA.vocabulary
+      : [...DATA.vocabulary, ...relatedVocabulary.values()];
+    return searchPool
       .map((item) => {
         let score = 0;
         if (isChinese) {
@@ -669,7 +862,7 @@
     const groups = new Map();
     entries.forEach((entry) => {
       const part = entry.item.part[0] || "其他";
-      const topic = WORD_TOPICS[entry.item.word] || entry.item.topic || "其他情景";
+      const topic = getWordTopic(entry.item);
       const key = mode === "part" ? part : topic;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(entry);
@@ -756,7 +949,7 @@
         <button class="${dailyWordGroupMode === "part" ? "is-active" : ""}" type="button"
           data-daily-group-mode="part" aria-pressed="${dailyWordGroupMode === "part"}">按词性</button>
         <button class="${dailyWordGroupMode === "topic" ? "is-active" : ""}" type="button"
-          data-daily-group-mode="topic" aria-pressed="${dailyWordGroupMode === "topic"}">按情景</button>
+          data-daily-group-mode="topic" aria-pressed="${dailyWordGroupMode === "topic"}">按主题</button>
       </div>
       <div class="daily-word-editions" role="group" aria-label="百词分期册">
         ${editions.map((item) => `
@@ -779,7 +972,7 @@
               ${group.entries.map(({ item, kind }) => {
                 const memory = MEMORY_META[item.memory?.type || "context"];
                 return `
-                  <div class="daily-word-item${mastered.has(item.word) ? " is-mastered" : ""}">
+                  <div class="daily-word-item${mastered.has(item.word) ? " is-mastered" : ""}${markedWords.has(item.word) ? " is-bookmarked" : ""}">
                     <button class="daily-word-item__open" type="button"
                       data-daily-word="${escapeAttr(item.word)}"
                       aria-label="查看 ${escapeAttr(item.word)} 的释义和记忆方式">
@@ -794,9 +987,12 @@
                       </span>
                       ${renderDailyWordHints(item)}
                     </button>
-                    <button class="daily-word-item__audio" type="button"
-                      data-word-audio="${escapeAttr(item.word)}"
-                      aria-label="朗读单词 ${escapeAttr(item.word)}" title="朗读单词">🔊</button>
+                    <div class="daily-word-item__actions">
+                      ${renderBookmarkIcon(item)}
+                      <button class="daily-word-item__audio" type="button"
+                        data-word-audio="${escapeAttr(item.word)}"
+                        aria-label="朗读单词 ${escapeAttr(item.word)}" title="朗读单词">🔊</button>
+                    </div>
                   </div>
                 `;
               }).join("")}
@@ -823,7 +1019,7 @@
         <section class="spelling-practice__card" role="dialog" aria-modal="true" aria-labelledby="spellingPracticeTitle">
           <button class="spelling-practice__close" type="button" aria-label="关闭拼写练习">×</button>
           <header class="spelling-practice__head">
-            <p class="eyebrow">DAILY 100 · SPELLING</p>
+            <p class="eyebrow" id="spellingPracticeEyebrow">DAILY 100 · SPELLING</p>
             <h2 id="spellingPracticeTitle">今日百词拼写</h2>
             <p id="spellingGroupStatus"></p>
           </header>
@@ -864,16 +1060,29 @@
     return panel;
   }
 
-  function openSpellingPractice() {
-    const items = currentDailyWordEntries.map(({ item }) => item).filter(Boolean);
+  function openSpellingPractice(options = {}) {
+    const dailyItems = currentDailyWordEntries
+      .map(({ item }) => item)
+      .filter(Boolean);
+    const items = (Array.isArray(options.items) ? options.items : dailyItems)
+      .filter((item) => wordMap.has(item?.word));
+    const source = options.source || "daily";
+    const sessionKey = options.key || `daily:${activeDailyDateKey}`;
     if (!items.length) return;
-    if (!spellingSession || spellingSession.key !== activeDailyDateKey) {
+    if (
+      !spellingSession ||
+      spellingSession.key !== sessionKey ||
+      spellingSession.complete
+    ) {
       const groups = [];
       for (let index = 0; index < items.length; index += SPELLING_GROUP_SIZE) {
         groups.push(items.slice(index, index + SPELLING_GROUP_SIZE));
       }
       spellingSession = {
-        key: activeDailyDateKey,
+        key: sessionKey,
+        source,
+        title: options.title || "今日百词拼写",
+        eyebrow: options.eyebrow || "DAILY 100 · SPELLING",
         groups,
         total: items.length,
         groupIndex: 0,
@@ -913,17 +1122,27 @@
     const panel = ensureSpellingPanel();
     const session = spellingSession;
     if (!session || panel.hidden) return;
+    panel.querySelector("#spellingPracticeEyebrow").textContent =
+      session.eyebrow || "DAILY 100 · SPELLING";
+    panel.querySelector("#spellingPracticeTitle").textContent =
+      session.title || "今日百词拼写";
     if (session.complete) {
       panel.querySelector("#spellingGroupStatus").textContent =
         `已完成 ${session.total} 个单词`;
       panel.querySelector(".spelling-practice__progress i").style.width = "100%";
       panel.querySelector("#spellingPart").textContent = "";
-      panel.querySelector("#spellingMeaning").textContent = "今日百词拼写全部完成";
+      panel.querySelector("#spellingMeaning").textContent =
+        session.source === "marked"
+          ? "今日标记词拼写全部完成"
+          : "今日百词拼写全部完成";
       panel.querySelector("[data-spelling-audio]").hidden = true;
       panel.querySelector(".spelling-practice__input").hidden = true;
       panel.querySelector(".spelling-practice__check").hidden = true;
       panel.querySelector("#spellingFeedback").className = "spelling-practice__feedback is-correct";
-      panel.querySelector("#spellingFeedback").textContent = "所有分组和重拼词均已完成。";
+      panel.querySelector("#spellingFeedback").textContent =
+        session.source === "marked"
+          ? "所有标记词、分组和重拼词均已完成，今日复习记录已保存。"
+          : "所有分组和重拼词均已完成。";
       return;
     }
     const item = currentSpellingItem();
@@ -998,6 +1217,11 @@
     input.disabled = true;
     feedback.className = "spelling-practice__feedback is-correct";
     feedback.textContent = "拼写正确。";
+    if (session.source === "marked") {
+      markedReviewCompleted.add(item.word);
+      persistMarkedReview();
+      renderMarkedWords();
+    }
     window.clearTimeout(spellingAdvanceTimer);
     spellingAdvanceTimer = window.setTimeout(() => {
       session.index += 1;
@@ -1616,15 +1840,46 @@
     return formToWord;
   }
 
+  function renderWordTopicFilters() {
+    const root = document.getElementById("wordTopicFilters");
+    if (!root) return;
+    const library = DATA.vocabulary;
+    const counts = new Map();
+    library.forEach((item) => {
+      const topic = getWordTopic(item);
+      counts.set(topic, (counts.get(topic) || 0) + 1);
+    });
+    const topics = TOPIC_ORDER.filter((topic) => counts.has(topic));
+    root.innerHTML = [
+      `<button class="${wordTopic === "all" ? "is-active" : ""}" type="button"
+        data-word-topic="all" aria-pressed="${wordTopic === "all"}">
+        全部主题 <small>${library.length}</small>
+      </button>`,
+      ...topics.map((topic) => `
+        <button class="${wordTopic === topic ? "is-active" : ""}" type="button"
+          data-word-topic="${escapeAttr(topic)}" aria-pressed="${wordTopic === topic}">
+          ${escapeHtml(topic)} <small>${counts.get(topic)}</small>
+        </button>
+      `)
+    ].join("");
+  }
+
   function renderWordList() {
     const query = wordQuery.trim().toLowerCase();
     const daysByWord = getWordDays();
     const accumulatedWords = new Set(wordDailyEditions.keys());
-    const visible = DATA.vocabulary.filter((item) => {
-      const accumulated = item.isCore || accumulatedWords.has(item.word);
+    const relatedMatches = query ? [...relatedVocabulary.values()] : [];
+    const sourceVocabulary = query
+      ? [...DATA.vocabulary, ...relatedMatches]
+      : DATA.vocabulary;
+    const visible = sourceVocabulary.filter((item) => {
+      const accumulated =
+        item.isRelatedOnly || item.isCore || accumulatedWords.has(item.word) ||
+        wordTopic !== "all" || Boolean(query);
       const partMatch = wordPos === "all" || item.part.includes(wordPos);
       const memoryType = item.memory?.type || "context";
       const memoryMatch = wordMemory === "all" || memoryType === wordMemory;
+      const topicMatch = wordTopic === "all" || getWordTopic(item) === wordTopic;
       const dayMatch =
         !activeDay || (daysByWord.get(item.word) || []).includes(activeDay);
       const memoryText = [
@@ -1634,13 +1889,16 @@
         ...(item.memory?.family || []),
         ...(item.memory?.collocations || [])
       ].join(" ");
-      const text = `${item.word} ${item.meaning} ${(item.synonyms || []).join(" ")} ${WORD_TOPICS[item.word] || item.topic || ""} ${memoryText}`.toLowerCase();
-      return accumulated && partMatch && memoryMatch && dayMatch && (!query || text.includes(query));
+      const text = `${item.word} ${item.meaning} ${(item.synonyms || []).join(" ")} ${getWordTopic(item)} ${memoryText}`.toLowerCase();
+      return accumulated && partMatch && memoryMatch && topicMatch && dayMatch &&
+        (!query || text.includes(query));
     });
     visibleWordCount = visible.length;
 
     renderWordBookSummary(visible.length, daysByWord);
-    const searchExpanded = Boolean(query) || wordPos !== "all" || wordMemory !== "all" || activeDay > 0;
+    const searchExpanded =
+      Boolean(query) || wordPos !== "all" || wordMemory !== "all" ||
+      wordTopic !== "all" || activeDay > 0;
     const activeParts =
       wordPos === "all"
         ? POS_META
@@ -1650,11 +1908,11 @@
       const topics = TOPIC_ORDER.map((topic) => ({
         name: topic,
         words: partWords.filter(
-          (item) => (WORD_TOPICS[item.word] || item.topic || "交流") === topic
+          (item) => getWordTopic(item) === topic
         )
       })).filter((topic) => topic.words.length);
       const fallbackWords = partWords.filter(
-        (item) => !TOPIC_ORDER.includes(WORD_TOPICS[item.word] || item.topic)
+        (item) => !TOPIC_ORDER.includes(getWordTopic(item))
       );
       if (fallbackWords.length) {
         topics.push({ name: "综合表达", words: fallbackWords });
@@ -1704,11 +1962,11 @@
   function renderWordCard(item, daysByWord) {
     const days = daysByWord.get(item.word) || [];
     const dailyEditions = wordDailyEditions.get(item.word) || [];
-    const topic = WORD_TOPICS[item.word] || item.topic || "综合表达";
+    const topic = getWordTopic(item);
     const memoryType = item.memory?.type || "context";
     const memory = MEMORY_META[memoryType];
     return `
-      <article class="word-card" id="word-${escapeAttr(item.word)}" data-card="${escapeAttr(item.word)}" data-memory="${escapeAttr(memoryType)}">
+      <article class="word-card${markedWords.has(item.word) ? " is-bookmarked" : ""}" id="word-${escapeAttr(item.word)}" data-card="${escapeAttr(item.word)}" data-memory="${escapeAttr(memoryType)}">
         <div class="word-card__main">
           <div>
             <div class="word-card__headline">
@@ -1733,9 +1991,12 @@
               </div>
             ` : ""}
           </div>
-          <button class="master-word${mastered.has(item.word) ? " is-mastered" : ""}" type="button" data-master-word="${escapeAttr(item.word)}">
-            ${mastered.has(item.word) ? "已掌握" : "标记掌握"}
-          </button>
+          <div class="word-card__marks">
+            ${renderBookmarkIcon(item)}
+            <button class="master-word${mastered.has(item.word) ? " is-mastered" : ""}" type="button" data-master-word="${escapeAttr(item.word)}">
+              ${mastered.has(item.word) ? "已掌握" : "标记掌握"}
+            </button>
+          </div>
         </div>
         ${item.memory?.note ? `<p class="word-card__memory">${escapeHtml(item.memory.note)}</p>` : ""}
         <div class="word-card__actions">
@@ -1745,6 +2006,322 @@
         </div>
       </article>
     `;
+  }
+
+  function renderBookmarkIcon(item) {
+    const active = markedWords.has(item.word);
+    const action = active ? "取消每日复习标记" : "加入每日复习";
+    return `
+      <button class="bookmark-word${active ? " is-bookmarked" : ""}" type="button"
+        data-bookmark-word="${escapeAttr(item.word)}" aria-pressed="${active}"
+        aria-label="${action}：${escapeAttr(item.word)}" title="${action}">
+        <span class="bookmark-word__icon" aria-hidden="true">${active ? "★" : "☆"}</span>
+      </button>
+    `;
+  }
+
+  function renderBookmarkTextButton(item) {
+    const active = markedWords.has(item.word);
+    const action = active ? "取消每日复习标记" : "加入每日复习";
+    return `
+      <button class="reading-button bookmark-word bookmark-word--text${active ? " is-bookmarked" : ""}" type="button"
+        data-bookmark-word="${escapeAttr(item.word)}" aria-pressed="${active}"
+        aria-label="${action}：${escapeAttr(item.word)}" title="${action}">
+        <span class="bookmark-word__icon" aria-hidden="true">${active ? "★" : "☆"}</span>
+        <span class="bookmark-word__text">${active ? "已加入每日复习" : "加入每日复习"}</span>
+      </button>
+    `;
+  }
+
+  function getMarkedItems() {
+    return [...markedWords].map((word) => wordMap.get(word)).filter(Boolean);
+  }
+
+  function markedGroupKey(item, mode) {
+    if (mode === "part") return item.part?.[0] || "other";
+    if (mode === "topic") return getWordTopic(item);
+    return item.memory?.type || "context";
+  }
+
+  function getMarkedGroups(items) {
+    const groups = new Map();
+    items.forEach((item) => {
+      const key = markedGroupKey(item, markedGroupMode);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(item);
+    });
+
+    let order;
+    let labels;
+    if (markedGroupMode === "part") {
+      order = [...POS_META.map((part) => part.id), "other"];
+      labels = new Map(POS_META.map((part) => [part.id, part.label]));
+      labels.set("other", "其他词性");
+    } else if (markedGroupMode === "topic") {
+      order = [
+        ...TOPIC_ORDER,
+        ...[...groups.keys()].filter((key) => !TOPIC_ORDER.includes(key))
+      ];
+      labels = new Map();
+    } else {
+      order = ["roots", "collocation", "context"];
+      labels = new Map(Object.entries(MEMORY_META).map(([key, meta]) => [key, meta.label]));
+    }
+
+    return order
+      .filter((key) => groups.has(key))
+      .map((key) => ({
+        key,
+        label: labels.get(key) || key,
+        items: groups.get(key)
+      }));
+  }
+
+  function renderMarkedWords() {
+    const root = document.getElementById("markedWordGroups");
+    const empty = document.getElementById("markedWordEmpty");
+    const start = document.getElementById("startMarkedReview");
+    const clear = document.querySelector("[data-clear-marked]");
+    if (!root || !empty || !start || !clear) return;
+
+    const items = getMarkedItems();
+    const reviewedCount = items.filter((item) =>
+      markedReviewCompleted.has(item.word)
+    ).length;
+    const groups = getMarkedGroups(items);
+    document.getElementById("markedWordCount").textContent = items.length;
+    document.getElementById("markedWordReviewedCount").textContent = reviewedCount;
+    start.disabled = items.length === 0;
+    start.textContent = items.length
+      ? reviewedCount >= items.length
+        ? "再拼一遍今日单词"
+        : "开始今日拼写复习"
+      : "暂无标记词";
+    clear.disabled = items.length === 0;
+    empty.hidden = items.length > 0;
+
+    root.innerHTML = groups.map((group) => `
+      <section class="marked-word-group">
+        <div class="marked-word-group__head">
+          <h4>${escapeHtml(group.label)}</h4>
+          <span>${group.items.length} 词</span>
+        </div>
+        <div class="marked-word-grid">
+          ${group.items.map((item) => {
+            const memoryType = item.memory?.type || "context";
+            const memory = MEMORY_META[memoryType];
+            const topic = getWordTopic(item);
+            const reviewed = markedReviewCompleted.has(item.word);
+            return `
+              <article class="marked-word-item${reviewed ? " is-reviewed" : ""}">
+                <button class="marked-word-item__open" type="button"
+                  data-open-word="${escapeAttr(item.word)}"
+                  aria-label="查看 ${escapeAttr(item.word)} 的释义">
+                  <span class="marked-word-item__title">
+                    <strong>${escapeHtml(item.word)}</strong>
+                    ${item.ipa ? `<small>${escapeHtml(item.ipa)}</small>` : ""}
+                    ${reviewed ? '<b class="marked-word-item__done">今日 ✓</b>' : ""}
+                  </span>
+                  <span class="marked-word-item__meaning">${item.part.map(escapeHtml).join(" ")} ${escapeHtml(item.meaning)}</span>
+                  <span class="marked-word-item__tags">
+                    <i>${escapeHtml(topic)}</i>
+                    <i class="memory-badge memory-badge--${escapeAttr(memoryType)}">${escapeHtml(memory.short)}</i>
+                  </span>
+                </button>
+                <div class="marked-word-item__actions">
+                  ${renderBookmarkIcon(item)}
+                  <button class="marked-word-item__audio" type="button"
+                    data-word-audio="${escapeAttr(item.word)}"
+                    aria-label="朗读单词 ${escapeAttr(item.word)}"
+                    title="朗读单词">🔊</button>
+                </div>
+              </article>
+            `;
+          }).join("")}
+        </div>
+      </section>
+    `).join("");
+  }
+
+  function persistMarkedReview() {
+    localStorage.setItem(
+      MARKED_REVIEW_KEY,
+      JSON.stringify({
+        date: dateKey,
+        reviewed: [...markedReviewCompleted]
+      })
+    );
+  }
+
+  function orderedMarkedItems() {
+    return getMarkedItems().sort((left, right) => {
+      const leftOrder = hashText(`${dateKey}:${left.word}`);
+      const rightOrder = hashText(`${dateKey}:${right.word}`);
+      return leftOrder - rightOrder || left.word.localeCompare(right.word);
+    });
+  }
+
+  function openMarkedReview(startIndex = 0) {
+    const allWords = orderedMarkedItems();
+    const pendingWords = allWords.filter(
+      (item) => !markedReviewCompleted.has(item.word)
+    );
+    const reviewedWords = allWords.filter((item) =>
+      markedReviewCompleted.has(item.word)
+    );
+    const words = [...pendingWords, ...reviewedWords];
+    if (!words.length) return;
+    const signature = words.map((item) => item.word).join("|");
+    openSpellingPractice({
+      items: words,
+      source: "marked",
+      key: `marked:${dateKey}:${hashText(signature)}:${startIndex}`,
+      eyebrow: `MARKED WORDS · ${dateKey}`,
+      title: "今日标记词拼写"
+    });
+  }
+
+  function closeMarkedReview() {
+    const overlay = document.getElementById("markedReviewOverlay");
+    if (!overlay) return;
+    overlay.hidden = true;
+    document.body.classList.remove("is-marked-review-open");
+    markedReviewSession = null;
+  }
+
+  function renderMarkedReview() {
+    const body = document.getElementById("markedReviewBody");
+    if (!body || !markedReviewSession) return;
+    const session = markedReviewSession;
+    session.words = session.words.filter((item) => markedWords.has(item.word));
+    if (!session.words.length) {
+      closeMarkedReview();
+      renderMarkedWords();
+      return;
+    }
+    session.index = Math.min(session.index, session.words.length - 1);
+    const item = session.words[session.index];
+    const memoryType = item.memory?.type || "context";
+    const memory = MEMORY_META[memoryType];
+    const topic = getWordTopic(item);
+    const reviewedCount = session.words.filter((word) =>
+      markedReviewCompleted.has(word.word)
+    ).length;
+    const allReviewed = reviewedCount === session.words.length;
+    const currentReviewed = markedReviewCompleted.has(item.word);
+
+    body.innerHTML = `
+      <header class="marked-review-dialog__head">
+        <div>
+          <p class="eyebrow">DAILY REVIEW · ${escapeHtml(dateKey)}</p>
+          <h2 id="markedReviewTitle">今日标记词复习</h2>
+        </div>
+        <span class="marked-review-dialog__counter">${reviewedCount} / ${session.words.length}</span>
+      </header>
+      <div class="marked-review-progress" aria-label="今日复习进度">
+        <span style="width:${session.words.length ? (reviewedCount / session.words.length) * 100 : 0}%"></span>
+      </div>
+      <article class="marked-review-card${session.revealed ? " is-revealed" : ""}">
+        <div class="marked-review-card__top">
+          <span class="marked-review-card__position">${session.index + 1} / ${session.words.length}</span>
+          <span class="marked-review-card__state">${allReviewed ? "今日已完成" : currentReviewed ? "本词已复习" : "先回忆，再查看释义"}</span>
+        </div>
+        <button class="marked-review-card__audio" type="button"
+          data-marked-review-audio="${escapeAttr(item.word)}"
+          aria-label="朗读 ${escapeAttr(item.word)}">🔊</button>
+        <h3>${escapeHtml(item.word)}</h3>
+        <p class="marked-review-card__meta">${item.ipa ? `${escapeHtml(item.ipa)} · ` : ""}${item.part.map(escapeHtml).join(" ")}</p>
+        <div class="marked-review-card__tags">
+          <span>${escapeHtml(topic)}</span>
+          <span class="memory-badge memory-badge--${escapeAttr(memoryType)}">${escapeHtml(memory.label)}</span>
+        </div>
+        <div class="marked-review-card__answer" ${session.revealed ? "" : "hidden"}>
+          <p class="marked-review-card__meaning">${escapeHtml(item.meaning)}</p>
+          ${item.example ? `<p class="marked-review-card__example">${escapeHtml(item.example)}</p>` : ""}
+          ${item.memory?.note ? `<p class="marked-review-card__note">${escapeHtml(item.memory.note)}</p>` : ""}
+        </div>
+        ${session.revealed ? "" : `
+          <button class="marked-review-card__reveal" type="button" data-marked-review-reveal>
+            显示释义与例句
+          </button>
+        `}
+      </article>
+      <div class="marked-review-dialog__actions">
+        <button type="button" data-marked-review-nav="-1">← 上一词</button>
+        <button class="is-primary${currentReviewed ? " is-complete" : ""}" type="button"
+          data-marked-review-complete${currentReviewed ? " disabled" : ""}>
+          ${currentReviewed ? "今日已复习 ✓" : "已复习，下一词"}
+        </button>
+        <button type="button" data-marked-review-nav="1">下一词 →</button>
+      </div>
+      <div class="marked-review-dialog__secondary">
+        <button type="button" data-marked-review-detail="${escapeAttr(item.word)}">查看完整词卡</button>
+        ${renderBookmarkTextButton(item)}
+        ${allReviewed ? '<button type="button" data-marked-review-restart>从第一词再看一遍</button>' : ""}
+      </div>
+    `;
+  }
+
+  function completeCurrentMarkedWord() {
+    if (!markedReviewSession) return;
+    const current = markedReviewSession.words[markedReviewSession.index];
+    if (!current) return;
+    markedReviewCompleted.add(current.word);
+    persistMarkedReview();
+    const nextUnreviewed = markedReviewSession.words.findIndex(
+      (item, index) =>
+        index !== markedReviewSession.index &&
+        !markedReviewCompleted.has(item.word)
+    );
+    if (nextUnreviewed >= 0) markedReviewSession.index = nextUnreviewed;
+    markedReviewSession.revealed = false;
+    renderMarkedReview();
+    renderMarkedWords();
+  }
+
+  function toggleBookmark(word) {
+    if (!wordMap.has(word)) return;
+    if (markedWords.has(word)) {
+      markedWords.delete(word);
+      markedReviewCompleted.delete(word);
+    } else {
+      markedWords.add(word);
+    }
+    localStorage.setItem(MARKED_WORD_KEY, JSON.stringify([...markedWords]));
+    persistMarkedReview();
+
+    document.querySelectorAll("[data-bookmark-word]").forEach((button) => {
+      if (button.dataset.bookmarkWord !== word) return;
+      const active = markedWords.has(word);
+      const action = active ? "取消每日复习标记" : "加入每日复习";
+      button.classList.toggle("is-bookmarked", active);
+      button.setAttribute("aria-pressed", String(active));
+      button.setAttribute("aria-label", `${action}：${word}`);
+      button.title = action;
+      const icon = button.querySelector(".bookmark-word__icon");
+      const text = button.querySelector(".bookmark-word__text");
+      if (icon) icon.textContent = active ? "★" : "☆";
+      if (text) text.textContent = active ? "已加入每日复习" : "加入每日复习";
+    });
+    document.querySelectorAll(`.word-card[data-card]`).forEach((card) => {
+      if (card.dataset.card === word) {
+        card.classList.toggle("is-bookmarked", markedWords.has(word));
+      }
+    });
+    document.querySelectorAll(".daily-word-item").forEach((card) => {
+      const opener = card.querySelector("[data-daily-word]");
+      if (opener?.dataset.dailyWord === word) {
+        card.classList.toggle("is-bookmarked", markedWords.has(word));
+      }
+    });
+
+    if (markedReviewSession) {
+      markedReviewSession.words = markedReviewSession.words.filter((item) =>
+        markedWords.has(item.word)
+      );
+      renderMarkedReview();
+    }
+    renderMarkedWords();
   }
 
   function getWordDays() {
@@ -1769,7 +2346,7 @@
       </div>
       <div class="word-book__stats">
         <span><strong>${visibleCount}</strong>当前筛选</span>
-        <span><strong>${DATA.vocabulary.length}</strong>词库总量</span>
+        <span><strong>${DATA.vocabulary.length + relatedVocabulary.size}</strong>词库总量</span>
         <span><strong>${dailyWords.size}</strong>文章重点</span>
         <span><strong>${Object.keys(dailyWordHistory).length}</strong>百词天数</span>
         <span><strong>${mastered.size}</strong>已掌握</span>
@@ -1812,6 +2389,18 @@
     `;
   }
 
+  function renderRelationChips(words) {
+    return (words || []).filter(Boolean).map((word) => `
+      <span class="relation-chip">
+        <button class="relation-chip__word" type="button"
+          data-related-word="${escapeAttr(word)}">${escapeHtml(word)}</button>
+        <button class="relation-chip__audio" type="button"
+          data-related-audio="${escapeAttr(word)}"
+          aria-label="朗读 ${escapeAttr(word)}" title="美式发音">🔊</button>
+      </span>
+    `).join("");
+  }
+
   function openWord(wordKey) {
     const item = wordMap.get(wordKey);
     if (!item) return;
@@ -1824,7 +2413,7 @@
       .map(([pos, value]) => {
         const values = (Array.isArray(value) ? value : [value]).filter(Boolean);
         return values.length
-          ? `<dt>${partLabel(pos)}</dt><dd>${values.map(escapeHtml).join(" · ")}</dd>`
+          ? `<dt>${partLabel(pos)}</dt><dd class="relation-list" data-lookup-linked="true">${renderRelationChips(values)}</dd>`
           : "";
       })
       .join("");
@@ -1838,14 +2427,14 @@
       String(word).toLowerCase() !== item.word.toLowerCase()
     ))];
     const synonymRow = item.synonyms?.length
-      ? `<dt>近义词</dt><dd>${item.synonyms.map(escapeHtml).join(" · ")}</dd>`
+      ? `<dt>近义词</dt><dd class="relation-list" data-lookup-linked="true">${renderRelationChips(item.synonyms)}</dd>`
       : derivedRelations.length
-        ? `<dt>相关词</dt><dd>${derivedRelations.slice(0, 6).map(escapeHtml).join(" · ")}</dd>`
+        ? `<dt>相关词</dt><dd class="relation-list" data-lookup-linked="true">${renderRelationChips(derivedRelations.slice(0, 6))}</dd>`
         : "";
     const similarRow = item.similar?.length
-      ? `<dt>形近词</dt><dd>${item.similar.map(escapeHtml).join(" · ")}</dd>`
+      ? `<dt>形近词</dt><dd class="relation-list" data-lookup-linked="true">${renderRelationChips(item.similar)}</dd>`
       : derivedRelations.length
-        ? `<dt>词族形式</dt><dd>${derivedRelations.slice(0, 6).map(escapeHtml).join(" · ")}</dd>`
+        ? `<dt>词族形式</dt><dd class="relation-list" data-lookup-linked="true">${renderRelationChips(derivedRelations.slice(0, 6))}</dd>`
         : "";
     const detailRows = [
       synonymRow,
@@ -1865,7 +2454,10 @@
     document.getElementById("wordDrawerContent").innerHTML = `
       <article class="word-detail">
         <p class="eyebrow">${item.isCore ? "CET-4 HIGH-FREQUENCY" : "CET-4 EXTENDED BANK"}</p>
-        <h2>${escapeHtml(item.word)}</h2>
+        <div class="word-detail__title-row">
+          <h2>${escapeHtml(item.word)}</h2>
+          ${renderBookmarkIcon(item)}
+        </div>
         <span class="ipa">${item.ipa ? `${escapeHtml(item.ipa)} · ` : ""}${item.part.map(escapeHtml).join(" ")}</span>
         <div class="word-detail__meaning">${escapeHtml(item.meaning)}</div>
         ${association ? `<p class="word-association"><strong>联想助记</strong>${escapeHtml(association)}</p>` : ""}
@@ -1873,7 +2465,7 @@
           <span class="memory-badge memory-badge--${escapeAttr(memoryType)}">${escapeHtml(memory.label)}</span>
           ${item.memory?.breakdown ? `<p><strong>构词拆解</strong>${escapeHtml(item.memory.breakdown)}</p>` : ""}
           ${item.memory?.note ? `<p><strong>记忆提示</strong>${escapeHtml(item.memory.note)}</p>` : ""}
-          ${item.memory?.family?.length ? `<p><strong>同族词</strong>${item.memory.family.map(escapeHtml).join(" · ")}</p>` : ""}
+          ${item.memory?.family?.length ? `<p class="relation-list" data-lookup-linked="true"><strong>同族词</strong>${renderRelationChips(item.memory.family)}</p>` : ""}
           ${item.memory?.collocations?.length ? `<p><strong>高频搭配</strong>${item.memory.collocations.map(escapeHtml).join(" · ")}</p>` : ""}
         </div>
         <dl class="detail-grid">
@@ -1911,6 +2503,9 @@
     drawer.querySelectorAll("[data-master-word]").forEach((button) =>
       button.addEventListener("click", () => toggleMastery(button.dataset.masterWord))
     );
+    drawer.querySelectorAll("[data-bookmark-word]").forEach((button) =>
+      button.addEventListener("click", () => toggleBookmark(button.dataset.bookmarkWord))
+    );
     linkifyDrawerWords(drawer);
   }
 
@@ -1924,7 +2519,13 @@
     document.getElementById("wordDrawerContent").innerHTML = `
       <article class="word-detail lookup-only">
         <p class="eyebrow">CET-4 FULL-SITE LOOKUP</p>
-        <h2>${escapeHtml(display)}</h2>
+        <div class="word-detail__title-row">
+          <h2>${escapeHtml(display)}</h2>
+          <button class="bookmark-word lookup-audio" type="button"
+            data-related-audio="${escapeAttr(display)}"
+            aria-label="朗读 ${escapeAttr(display)}"
+            title="美式发音"><span aria-hidden="true">🔊</span></button>
+        </div>
         <p class="lookup-only__meta">
           ${entry.isForm
             ? `词形还原：${escapeHtml(entry.queryKey)} → ${escapeHtml(entry.baseKey)}`
@@ -2253,9 +2854,67 @@
       });
       renderWordList();
     });
+    document.getElementById("wordTopicFilters").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-word-topic]");
+      if (!button) return;
+      wordTopic = button.dataset.wordTopic;
+      document.querySelectorAll("#wordTopicFilters button").forEach((item) => {
+        const active = item === button;
+        item.classList.toggle("is-active", active);
+        item.setAttribute("aria-pressed", String(active));
+      });
+      renderWordList();
+    });
+    document.getElementById("markedWordReview").addEventListener("click", (event) => {
+      const modeButton = event.target.closest("[data-marked-group-mode]");
+      if (modeButton) {
+        markedGroupMode = modeButton.dataset.markedGroupMode;
+        document.querySelectorAll("[data-marked-group-mode]").forEach((button) => {
+          const active = button === modeButton;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+        renderMarkedWords();
+        return;
+      }
+      if (event.target.closest("[data-start-marked-review]")) {
+        openMarkedReview();
+        return;
+      }
+      if (event.target.closest("[data-clear-marked]")) {
+        if (
+          markedWords.size &&
+          window.confirm("确定清空所有每日复习标记吗？此操作无法撤销。")
+        ) {
+          markedWords.clear();
+          markedReviewCompleted.clear();
+          localStorage.setItem(MARKED_WORD_KEY, "[]");
+          persistMarkedReview();
+          renderMarkedWords();
+        }
+        return;
+      }
+      const bookmark = event.target.closest("[data-bookmark-word]");
+      if (bookmark) {
+        toggleBookmark(bookmark.dataset.bookmarkWord);
+        return;
+      }
+      const audio = event.target.closest("[data-word-audio]");
+      if (audio) {
+        playVocabularyAudio(audio.dataset.wordAudio, "word");
+        return;
+      }
+      const open = event.target.closest("[data-open-word]");
+      if (open) openWord(open.dataset.openWord);
+    });
     document.getElementById("dailyVocabReview").addEventListener("click", (event) => {
       if (event.target.closest("[data-open-spelling]")) {
         openSpellingPractice();
+        return;
+      }
+      const bookmark = event.target.closest("[data-bookmark-word]");
+      if (bookmark) {
+        toggleBookmark(bookmark.dataset.bookmarkWord);
         return;
       }
       const audioButton = event.target.closest("[data-word-audio]");
@@ -2281,10 +2940,12 @@
     document.getElementById("wordList").addEventListener("click", (event) => {
       const open = event.target.closest("[data-open-word]");
       const master = event.target.closest("[data-master-word]");
+      const bookmark = event.target.closest("[data-bookmark-word]");
       const wordAudio = event.target.closest("[data-word-audio]");
       const exampleAudio = event.target.closest("[data-example-audio]");
       if (open) openWord(open.dataset.openWord);
       if (master) toggleMastery(master.dataset.masterWord);
+      if (bookmark) toggleBookmark(bookmark.dataset.bookmarkWord);
       if (wordAudio) playVocabularyAudio(wordAudio.dataset.wordAudio, "word");
       if (exampleAudio) {
         playVocabularyAudio(exampleAudio.dataset.exampleAudio, "example");
@@ -2299,6 +2960,20 @@
           popoverAudio.dataset.popoverAudio,
           popoverAudio.dataset.popoverDisplay
         );
+        return;
+      }
+      const relatedAudio = event.target.closest("[data-related-audio]");
+      if (relatedAudio) {
+        event.preventDefault();
+        event.stopPropagation();
+        playVocabularyAudio(relatedAudio.dataset.relatedAudio, "word");
+        return;
+      }
+      const relatedWord = event.target.closest("[data-related-word]");
+      if (relatedWord) {
+        event.preventDefault();
+        event.stopPropagation();
+        openWord(relatedWord.dataset.relatedWord);
         return;
       }
       const anchor = event.target.closest("[data-lookup-word]");
@@ -2318,6 +2993,54 @@
     });
     document.getElementById("wordDrawerClose").addEventListener("click", closeWord);
     document.getElementById("wordDrawerBackdrop").addEventListener("click", closeWord);
+    document.getElementById("markedReviewClose").addEventListener("click", closeMarkedReview);
+    document.getElementById("markedReviewOverlay").addEventListener("click", (event) => {
+      if (event.target.id === "markedReviewOverlay") closeMarkedReview();
+    });
+    document.getElementById("markedReviewBody").addEventListener("click", (event) => {
+      if (!markedReviewSession) return;
+      if (event.target.closest("[data-marked-review-reveal]")) {
+        markedReviewSession.revealed = true;
+        renderMarkedReview();
+        return;
+      }
+      const nav = event.target.closest("[data-marked-review-nav]");
+      if (nav) {
+        const direction = Number(nav.dataset.markedReviewNav);
+        const length = markedReviewSession.words.length;
+        markedReviewSession.index =
+          (markedReviewSession.index + direction + length) % length;
+        markedReviewSession.revealed = false;
+        renderMarkedReview();
+        return;
+      }
+      if (event.target.closest("[data-marked-review-complete]")) {
+        completeCurrentMarkedWord();
+        return;
+      }
+      const audio = event.target.closest("[data-marked-review-audio]");
+      if (audio) {
+        playVocabularyAudio(audio.dataset.markedReviewAudio, "word");
+        return;
+      }
+      const bookmark = event.target.closest("[data-bookmark-word]");
+      if (bookmark) {
+        toggleBookmark(bookmark.dataset.bookmarkWord);
+        return;
+      }
+      const detail = event.target.closest("[data-marked-review-detail]");
+      if (detail) {
+        const word = detail.dataset.markedReviewDetail;
+        closeMarkedReview();
+        openWord(word);
+        return;
+      }
+      if (event.target.closest("[data-marked-review-restart]")) {
+        markedReviewSession.index = 0;
+        markedReviewSession.revealed = false;
+        renderMarkedReview();
+      }
+    });
     document.getElementById("wordDrawer").addEventListener("click", (event) => {
       if (event.target.id === "wordDrawer") closeWord();
     });
@@ -2325,6 +3048,8 @@
       if (event.key === "Escape") {
         hideWordMeaningPopover();
         closeWord();
+        closeMarkedReview();
+        closeSpellingPractice();
       }
     });
     window.addEventListener("scroll", hideWordMeaningPopover, {
@@ -2409,6 +3134,10 @@
     const fallback = kind === "word" ? item.word : item.example;
     if (!fallback) return;
     const fallbackRate = kind === "word" ? 0.82 : 0.74;
+    if (kind === "word" && item.isRelatedOnly) {
+      speak(fallback, fallbackRate);
+      return;
+    }
     const fileName = item.word.replace(/[^a-z0-9_-]/gi, "_");
     const source =
       kind === "word"

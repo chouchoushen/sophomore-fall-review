@@ -6,7 +6,7 @@
   <meta name="description" content="大学英语四级每日复习站：每日百词、约200词阅读、300词模拟阅读、200词模拟听力、四级考试声线与十套真题主题改编题。">
   <title>英语四级 · 每日复习站</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./css/styles.css?v=20261113-spelling">
+  <link rel="stylesheet" href="./css/styles.css?v=20261127-marked-spelling">
 </head>
 <body>
   <a class="skip-link" href="#dailyArticle">跳到每日文章</a>
@@ -127,6 +127,35 @@
         <div id="rootGlossaryContent"></div>
       </details>
 
+      <section class="marked-word-review" id="markedWordReview" aria-labelledby="markedWordReviewTitle">
+        <div class="marked-word-review__head">
+          <div>
+            <p class="eyebrow">MY DAILY WORD LIST</p>
+            <h3 id="markedWordReviewTitle">我的标记 · 每日复习</h3>
+            <p>在词卡或单词详情中点击 ☆，单词会保存在本机浏览器；开始复习后按百词式拼写：看释义、听发音、输入英文。</p>
+          </div>
+          <div class="marked-word-review__stats" aria-live="polite">
+            <span><strong id="markedWordCount">0</strong>已标记</span>
+            <span><strong id="markedWordReviewedCount">0</strong>今日已拼对</span>
+          </div>
+          <button class="marked-word-review__start" id="startMarkedReview" type="button" data-start-marked-review>
+            开始今日拼写复习
+          </button>
+        </div>
+        <div class="marked-word-review__tools">
+          <div class="filters marked-word-group-filters" role="group" aria-label="标记单词分类方式">
+            <button class="is-active" type="button" data-marked-group-mode="memory" aria-pressed="true">按记忆法</button>
+            <button type="button" data-marked-group-mode="part" aria-pressed="false">按词性</button>
+            <button type="button" data-marked-group-mode="topic" aria-pressed="false">按主题</button>
+          </div>
+          <button class="marked-word-review__clear" type="button" data-clear-marked>清空标记</button>
+        </div>
+        <div class="marked-word-groups" id="markedWordGroups"></div>
+        <p class="marked-word-review__empty" id="markedWordEmpty">
+          还没有标记单词。在下方任意词卡右上角点击 ☆，它就会出现在这里。
+        </p>
+      </section>
+
       <section class="daily-word-review" id="dailyVocabReview" aria-labelledby="dailyVocabTitle"></section>
       <div class="word-book__overview" id="wordBookSummary"></div>
       <div class="daily-editions" id="dailyEditions"></div>
@@ -134,7 +163,7 @@
       <div class="word-tools">
         <label class="search">
           <span aria-hidden="true"></span>
-          <input id="wordSearch" type="search" aria-label="搜索单词" placeholder="搜索单词或中文释义，如 allocate、分配" autocomplete="off">
+          <input id="wordSearch" type="search" aria-label="搜索单词" placeholder="搜索单词、关联词或中文释义，如 allocate、分配" autocomplete="off">
           <button id="clearWordSearch" type="button" hidden>清除</button>
         </label>
         <div class="filters" id="wordFilters">
@@ -149,6 +178,10 @@
           <button type="button" data-memory="roots" aria-pressed="false">词根构词</button>
           <button type="button" data-memory="collocation" aria-pressed="false">搭配记忆</button>
           <button type="button" data-memory="context" aria-pressed="false">语境记忆</button>
+        </div>
+        <div class="word-topic-picker">
+          <span class="word-topic-picker__label">主题分类</span>
+          <div class="filters topic-filters" id="wordTopicFilters" role="group" aria-label="按主题分类筛选"></div>
         </div>
       </div>
 
@@ -192,6 +225,12 @@
     <div id="wordDrawerContent"></div>
   </aside>
   <div class="word-meaning-popover" id="wordMeaningPopover" role="status" aria-live="polite" hidden></div>
+  <div class="marked-review-overlay" id="markedReviewOverlay" hidden>
+    <section class="marked-review-dialog" role="dialog" aria-modal="true" aria-labelledby="markedReviewTitle">
+      <button class="marked-review-dialog__close" id="markedReviewClose" type="button" aria-label="关闭今日复习">×</button>
+      <div id="markedReviewBody"></div>
+    </section>
+  </div>
 
   <script defer src="./js/content-data.js?v=20261103-cet4"></script>
   <script defer src="./js/extra-vocabulary.js?v=20261106-daily-100"></script>
@@ -204,7 +243,7 @@
   <script defer src="./js/exam-difficulty-data.js?v=20261111-no-speaker-autoplay"></script>
   <script defer src="./js/audio-timings.js?v=20261112-natural-slow"></script>
   <script defer src="./js/lexicon-data.js?v=20261113-wordlookup"></script>
-  <script defer src="./js/app.js?v=20261113-spelling"></script>
+  <script defer src="./js/app.js?v=20261127-marked-spelling"></script>
   <script defer src="../portal-back.js?v=20261106"></script>
 </body>
 </html>
