@@ -7,7 +7,7 @@
   <title>模拟电子技术知识主线</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="./css/styles.css?v=20261201-opamp-r3">
+  <link rel="stylesheet" href="./css/styles.css?v=20261202-courseware">
 </head>
 <body>
   <a class="skip-link" href="#courseContent">跳到知识内容</a>
@@ -18,7 +18,7 @@
         <p class="eyebrow">ANALOG ELECTRONICS · 2026</p>
         <h1>模拟电子技术<span>知识主线</span></h1>
         <p class="hero__lead">
-          从器件与等效模型走到频率响应，再进入功率放大与集成运放：掌握电流源偏置、差分输入、共模抑制和理想运放模型。
+          从器件与等效模型走到频率响应，再进入功率放大与集成运放：结合 26 张课件掌握电流源、差分输入、长尾/恒流源式电路、技术指标和理想运放模型。
         </p>
         <div class="hero__stats" aria-label="站点统计">
           <span><strong>5</strong> 个章节</span>
@@ -114,8 +114,8 @@
         </div>
 
         <nav class="rail__actions" aria-label="冲刺入口">
-          <a href="#assessment">通关自测 <span>34 题</span></a>
-          <a href="#formulaSheet">公式速查 <span>24 组</span></a>
+          <a href="#assessment">通关自测 <span>40 题</span></a>
+          <a href="#formulaSheet">公式速查 <span>30 组</span></a>
           <a href="#examWorkflow">解题流程 <span>6 步</span></a>
         </nav>
       </div>
@@ -124,7 +124,7 @@
     <main id="courseContent" class="main">
       <section class="assessment" id="assessment" aria-labelledby="assessmentTitle">
         <div class="assessment__intro">
-          <p class="eyebrow">CHECKPOINT · 34 QUESTIONS</p>
+          <p class="eyebrow">CHECKPOINT · 40 QUESTIONS</p>
           <h2 id="assessmentTitle">先做题，再决定回看哪一章</h2>
           <p>
             每道题提交后立即显示解析。全部完成后会按章节给出正确率，并保留本次作答记录。
@@ -146,7 +146,7 @@
           </div>
           <div class="quiz-dashboard" aria-live="polite">
             <div class="quiz-dashboard__status">
-              <strong id="quizProgressText">已答 0 / 34</strong>
+              <strong id="quizProgressText">已答 0 / 40</strong>
               <span id="quizScoreText">答对 0 题</span>
             </div>
             <div class="quiz-dashboard__track" aria-hidden="true">
@@ -323,6 +323,36 @@
                 <td>$u_+\approx u_-,\quad i_+\approx i_-\approx0$</td>
                 <td>虚短要求负反馈且未饱和；虚断来自理想输入电阻。</td>
               </tr>
+              <tr>
+                <td>有限 β 镜像修正</td>
+                <td>$I_{C2}=I_{REF}\dfrac{1}{1+2/\beta}$</td>
+                <td>两管匹配；β 很大时近似 $I_{C2}\approx I_{REF}$。</td>
+              </tr>
+              <tr>
+                <td>长尾式静态偏置</td>
+                <td>$I_{BQ}=\dfrac{V_{EE}-U_{BEQ}}{R+2(1+\beta)R_e}$</td>
+                <td>零差输入、左右对称；尾端总电流为 $2I_{EQ}$。</td>
+              </tr>
+              <tr>
+                <td>长尾式差模增益</td>
+                <td>$A_d=-\dfrac{\beta(R_C\parallel R_L/2)}{R+r_{be}}$</td>
+                <td>双端输出；$R_L$ 跨接两集电极，对半电路等效为 $R_L/2$。</td>
+              </tr>
+              <tr>
+                <td>输入失调电流</td>
+                <td>$I_{IO}=|I_{B1}-I_{B2}|,\quad \alpha_{IIO}=\dfrac{\mathrm dI_{IO}}{\mathrm dT}$</td>
+                <td>反映两输入端偏置电流的不平衡及其温漂。</td>
+              </tr>
+              <tr>
+                <td>实际线性区边界</td>
+                <td>$|u_+-u_-|\le\dfrac{|U_{OPP}|}{A_{od}}$</td>
+                <td>实际开环增益有限；F007 典型线性输入范围约 ±70 μV。</td>
+              </tr>
+              <tr>
+                <td>带宽与转换速率</td>
+                <td>$BW_G:\ 20\lg|A_{od}|=0\,\mathrm{dB},\quad S_R=\left.\dfrac{\mathrm du_o}{\mathrm dt}\right|_{\max}$</td>
+                <td>$BW_G$ 与 $-3\,\mathrm{dB}$ 开环带宽 $f_H$ 不同；$S_R$ 单位 V/μs。</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -418,20 +448,20 @@
 
   <footer class="footer">
     <p>模拟电子技术互动复习站 · 内容整理自你提供的模电图片与笔记</p>
-    <p>知识卡 · 34 题通关自测 · 公式速查 · 解题流程 · 进度保存在当前浏览器</p>
+    <p>知识卡 · 40 题通关自测 · 公式速查 · 解题流程 · 进度保存在当前浏览器</p>
   </footer>
 
   <script defer src="./vendor/katex/katex.min.js"></script>
   <script defer src="./vendor/katex/contrib/auto-render.min.js"></script>
-  <script defer src="../weekly-quiz.js?v=20261201-opamp"></script>
-  <script defer src="./js/course-data.js?v=20261201-opamp"></script>
-  <script defer src="./js/power-amplifier-data.js?v=20261201-opamp"></script>
-  <script defer src="./js/integrated-opamp-data.js?v=20261201-opamp"></script>
-  <script defer src="./js/quiz-data.js?v=20261201-opamp"></script>
-  <script defer src="./js/weekly-variants.js?v=20261201-opamp"></script>
-  <script defer src="./js/app.js?v=20261201-opamp"></script>
-  <script defer src="./js/practice.js?v=20261201-opamp"></script>
-  <script defer src="../knowledge-annotations.js?v=20261201-opamp"></script>
-  <script defer src="../portal-back.js?v=20261201-opamp"></script>
+  <script defer src="../weekly-quiz.js?v=20261202-courseware"></script>
+  <script defer src="./js/course-data.js?v=20261202-courseware"></script>
+  <script defer src="./js/power-amplifier-data.js?v=20261202-courseware"></script>
+  <script defer src="./js/integrated-opamp-data.js?v=20261202-courseware"></script>
+  <script defer src="./js/quiz-data.js?v=20261202-courseware"></script>
+  <script defer src="./js/weekly-variants.js?v=20261202-courseware"></script>
+  <script defer src="./js/app.js?v=20261202-courseware"></script>
+  <script defer src="./js/practice.js?v=20261202-courseware"></script>
+  <script defer src="../knowledge-annotations.js?v=20261202-courseware"></script>
+  <script defer src="../portal-back.js?v=20261202-courseware"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 window.ANALOG_QUIZ = {
   title: "模电通关自测",
-  subtitle: "34 道题覆盖五章主线；先独立作答，再用解析定位缺口。",
+  subtitle: "40 道题覆盖五章主线；先独立作答，再用解析定位缺口。",
   chapterLabels: {
     devices: "半导体器件",
     amplifiers: "放大电路基本原理",
@@ -436,6 +436,86 @@ window.ANALOG_QUIZ = {
       answer: 2,
       explanation:
         "虚短来自理想运放的高开环增益与负反馈共同作用。进入饱和区后，两输入电压不再被约束到相等，虚短不成立；虚断则由理想输入电阻决定。"
+    },
+    {
+      id: "q35",
+      chapter: "integrated-opamps",
+      topic: "长尾电阻作用",
+      prompt: "长尾式差分放大电路中，增大公共发射极电阻 Re 的主要作用是？",
+      options: [
+        "增强共模负反馈并提高共模抑制",
+        "对所有差模信号直接短路",
+        "使两管静态工作点不再相等",
+        "把差模输入电阻降到零"
+      ],
+      answer: 0,
+      explanation:
+        "$R_e$ 对两管发射极电流之和产生约束：共模输入会使总电流变化并形成强负反馈；差模输入使一增一减，总电流近似不变，因此主要是抑制共模增益和温漂。"
+    },
+    {
+      id: "q36",
+      chapter: "integrated-opamps",
+      topic: "长尾式静态计算",
+      prompt: "长尾式差分电路零差输入时，基极回路的静态关系应写成？",
+      options: [
+        "$I_{BQ}R+U_{BEQ}+2I_{EQ}R_e=V_{EE}$",
+        "$I_{BQ}R+U_{BEQ}+I_{BQ}R_e=V_{CC}$",
+        "$2I_{BQ}R+U_{BEQ}+I_{EQ}R_e=0$",
+        "$I_{CQ}R+U_{CEQ}+R_e=2V_{CC}$"
+      ],
+      answer: 0,
+      explanation:
+        "零差输入且左右对称时，两管各流过 $I_{EQ}$，尾端电阻中的总电流为 $2I_{EQ}$。因此负电源需要同时平衡基极电阻、基极—发射极和尾端电阻压降。"
+    },
+    {
+      id: "q37",
+      chapter: "integrated-opamps",
+      topic: "长尾式差模负载",
+      prompt: "双端输入、双端输出的长尾式差分电路中，跨接在两集电极之间的负载 $R_L$ 对每个差模半电路等效为？",
+      options: ["$R_L$", "$2R_L$", "$R_L/2$", "无穷大"],
+      answer: 2,
+      explanation:
+        "跨接负载的中点可视为差模交流地，所以每一侧从集电极到地看到的是 $R_L/2$。因此半电路负载应为 $R_C\\parallel(R_L/2)$。"
+    },
+    {
+      id: "q38",
+      chapter: "integrated-opamps",
+      topic: "输入失调电流",
+      prompt: "输入失调电流 $I_{IO}$ 的定义是？",
+      options: [
+        "两输入端偏置电流之和",
+        "输出电压为零时两输入端偏置电流之差的绝对值",
+        "输出电压最大时的集电极电流",
+        "输入差模电压除以输入电阻"
+      ],
+      answer: 1,
+      explanation:
+        "$I_{IO}=|I_{B1}-I_{B2}|$，描述两输入端偏置电流的不平衡程度。输入偏置电流则为二者的平均值。"
+    },
+    {
+      id: "q39",
+      chapter: "integrated-opamps",
+      topic: "单位增益带宽",
+      prompt: "单位增益带宽 BW_G 对应的是？",
+      options: [
+        "开环增益下降 3 dB 的频率",
+        "开环差模增益下降到 1（0 dB）的频率",
+        "输出电压达到最大值的频率",
+        "输入偏置电流降为零的频率"
+      ],
+      answer: 1,
+      explanation:
+        "$BW_G$ 的定义是开环差模增益 $A_{od}$ 降到 $0\\,\\mathrm{dB}$、即 $|A_{od}|=1$ 的频率；$-3\\,\\mathrm{dB}$ 开环带宽是另一个指标 $f_H$。"
+    },
+    {
+      id: "q40",
+      chapter: "integrated-opamps",
+      topic: "实际线性区",
+      prompt: "F007 的输出饱和幅度约 $\\pm14\\,\\mathrm V$、开环增益约 $2\\times10^5$。其输入端线性区约为？",
+      options: ["$\\pm70\\,\\mathrm V$", "$\\pm14\\,\\mathrm V$", "$\\pm70\\,\\mu\\mathrm V$", "$\\pm7\\,\\mathrm{mV}$"],
+      answer: 2,
+      explanation:
+        "线性区边界约为 $|U_{OPP}|/A_{od}=14/(2\\times10^5)=7\\times10^{-5}\\,\\mathrm V=70\\,\\mu\\mathrm V$。超出后运放进入非线性饱和。"
     }
   ]
 };

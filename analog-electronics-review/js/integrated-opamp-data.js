@@ -7,11 +7,14 @@ window.ANALOG_INTEGRATED_OPAMP_CHAPTER = {
   summary: "从集成电路的器件限制和四级内部结构出发，理解电流源偏置、差分输入级、共模抑制与理想运放模型，形成“读结构—分信号—算增益—判工作区”的分析主线。",
   examFocus: [
     "运放内部四级结构",
-    "镜像与比例电流源",
-    "微电流源",
+    "镜像/比例/微电流源",
     "差分与共模信号",
     "差模/共模增益",
     "共模抑制比",
+    "长尾式与恒流源式",
+    "中间级有源负载",
+    "失调与输入偏置电流",
+    "带宽与转换速率",
     "虚短与虚断",
     "线性区与饱和区"
   ],
@@ -136,39 +139,58 @@ window.ANALOG_INTEGRATED_OPAMP_CHAPTER = {
           id: "opamp-mirror-source",
           type: "definition",
           title: "镜像电流源的基本思想",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-01.jpg",
+              title: "镜像电流源课件",
+              caption: "参考电流、基极电流分流以及有限 β 对镜像精度的修正"
+            }
+          ],
           body: [
             "基准支路先产生参考电流 $I_{REF}$。对称连接的第二只晶体管复制这只基准管的基极—发射极电压，使输出支路电流近似等于参考电流。",
-            "“镜像”依赖器件参数匹配和两只晶体管处于相同工作区。若两管的 $\\beta$、饱和电流或温度特性差异较大，镜像比例就会偏离。"
-          ]
-        },
-        {
-          id: "opamp-mirror-reference-current",
-          type: "formula",
-          title: "镜像电流源的参考电流",
-          body: [
+            "“镜像”依赖器件参数匹配和两只晶体管处于相同工作区。若两管的 $\\beta$、饱和电流或温度特性差异较大，镜像比例就会偏离。",
             "基准支路中，电阻 $R$ 上的电压约等于电源电压减去二极管的 $U_{BE}$。因此先用欧姆定律确定参考电流，再由匹配关系得到输出电流。",
-            "若两管几何尺寸和工作状态完全相同，才有 $I_{C2}\\approx I_{REF}$。实际计算时还要注意基极电流分流造成的误差。"
+            "若两管完全相同，基极支路要同时提供两管的基极电流，因此参考电流中有 $2I_B$ 被分流。只有在 $\\beta\\gg2$ 时，才有 $I_{C2}\\approx I_{REF}$。"
           ],
-          formula: String.raw`I_{REF}\approx\frac{V_{CC}-U_{BE1}}{R},
-\qquad I_{C2}\approx I_{REF}
-\quad(\text{对称匹配时})`
+          formula: String.raw`\begin{aligned}
+I_{REF}&\approx\frac{V_{CC}-U_{BE1}}{R}\\
+I_{C2}&=I_{REF}-2I_B
+=I_{REF}\frac{1}{1+2/\beta}\\
+\beta\gg2&\Longrightarrow I_{C2}\approx I_{REF}
+\end{aligned}`
         },
         {
           id: "opamp-proportional-source",
           type: "formula",
           title: "比例电流源",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-02.jpg",
+              title: "比例电流源课件",
+              caption: "两管发射极电阻决定集电极电流比例"
+            }
+          ],
           body: [
             "若基准管和输出管连接的电阻不同，两管电流不再按 1:1 镜像，而由电阻比例决定。",
             "比例关系建立在两管 $U_{BE}$ 近似相等、器件匹配且忽略基极电流的前提上。比例电流源适合给不同内部支路分配不同的静态电流。"
           ],
-          formula: String.raw`I_{REF}R_1\approx I_{C2}R_2,
-\qquad
-I_{C2}\approx I_{REF}\frac{R_1}{R_2}`
+          formula: String.raw`\begin{aligned}
+U_{BE1}+I_{E1}R_1&\approx U_{BE2}+I_{E2}R_2\\
+I_{E1}R_1&\approx I_{E2}R_2\\
+I_{C2}&\approx I_{C1}\frac{R_1}{R_2}\approx I_{REF}\frac{R_1}{R_2}
+\end{aligned}`
         },
         {
           id: "opamp-micro-current-source",
           type: "formula",
           title: "微电流源：用发射极电阻产生小电流",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-03.jpg",
+              title: "微电流源课件",
+              caption: "在镜像电流源的输出管发射极接入 Re，使 UBE2<UBE1，从而得到较小的 IC2"
+            }
+          ],
           body: [
             "在镜像电流源基础上给输出管发射极串联 $R_e$，只需很小的 $I_{E2}R_e$ 电压差，就会使两管 $U_{BE}$ 不同。由于晶体管 $U_{BE}$ 与电流近似呈对数关系，这个较小的电压差可以对应很小的输出电流。",
             "分析顺序是：先写发射极回路电压关系，再代入晶体管对数关系。求得的 $I_{C2}$ 通常需要数值求解，不能简单套成线性分压。"
@@ -183,12 +205,20 @@ U_T\ln\frac{I_{C1}}{I_{C2}}&\approx I_{C2}R_e\\
           id: "opamp-multiple-current-sources",
           type: "application",
           title: "多路电流源",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-04.jpg",
+              title: "多路电流源与有源负载课件",
+              caption: "多路电流源按发射极电阻分配电流；恒流源替代 Rc 可提高交流等效负载"
+            }
+          ],
           body: [
             "以比例电流源为基础，可让一个基准支路同时驱动多只输出管，为各级设置不同的偏置电流。",
             "多路输出仍依赖各管匹配和相同工作区。某一路负载改变后，若基准电压和镜像关系足够理想，其他支路电流应近似稳定。"
           ],
-          formula: String.raw`I_RR_1=I_{C1}R_2=I_{C2}R_3=\cdots
-\qquad(\text{同一提纲的近似比例关系})`
+          formula: String.raw`I_{C1}R_{e1}\approx I_{C2}R_{e2}
+\approx I_{C3}R_{e3}\approx\cdots
+\qquad(U_{BE}\text{ 近似相同})`
         },
         {
           id: "opamp-active-load",
@@ -235,6 +265,13 @@ U_T\ln\frac{I_{C1}}{I_{C2}}&\approx I_{C2}R_e\\
           id: "opamp-basic-diffamp-topology",
           type: "definition",
           title: "基本差分放大电路的结构",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-05.jpg",
+              title: "基本差分放大电路课件",
+              caption: "双端输入、双端输出的完全对称基本差分放大电路"
+            }
+          ],
           body: [
             "典型基本差分放大电路由左右对称的共射放大电路组成，两管共享或分别连接尾端元件，具有两个输入端子。",
             "理想对称条件下，两管的静态工作点相同。输出可以取两端之间的电压差，也可以在后续电路中转换为单端输出。"
@@ -258,6 +295,13 @@ u_{o1}=u_{o2},
           id: "opamp-differential-mode",
           type: "formula",
           title: "差模输入信号",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-06.jpg",
+              title: "差模与共模信号课件",
+              caption: "差模输入两端大小相等、极性相反；共模输入两端大小相等、极性相同"
+            }
+          ],
           body: [
             "差模分量描述两个输入端方向相反、大小相同的变化。差分放大电路最希望放大的就是这一部分。",
             "把差模信号写成两输入之差，并根据零共模条件分配到两个输入端。"
@@ -285,6 +329,13 @@ u_{i1}=u_{i2}=u_{ic}
           id: "opamp-arbitrary-signal",
           type: "formula",
           title: "任意输入都拆成差模加共模",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-07.jpg",
+              title: "任意输入信号分解课件",
+              caption: "任模信号=差模分量+共模分量"
+            }
+          ],
           body: [
             "任意一组两输入信号都可以唯一拆成差模分量与共模分量。先求差、和，再把平均量加到两个输入端。",
             "这一分解是差分放大器计算的核心入口；只要分解正确，后续就可以分别使用差模增益和共模增益。"
@@ -367,8 +418,295 @@ K_{CMR}(\mathrm{dB})=20\lg\left|\frac{A_{ud}}{A_{uc}}\right|`
           body: [
             "增大公共发射极尾端等效电阻会加强共模负反馈，使共模增益下降，但高阻值电阻在集成电路中不易实现。",
             "用恒流源代替长尾电阻可提供很大的交流等效电阻，稳定静态电流并增强共模抑制。中间级再用恒流源作有源负载，可进一步提高电压增益。",
-            "新增提纲还列出了长尾式、恒流源式和输入/输出接法的折叠例题，但没有展开题干与答案；本页不补造数值题，只保留可由提纲确认的结构结论。"
+            "本页下一部分已根据完整课件补齐长尾式、恒流源式的静态与动态分析方法，并把例题 1～4 单独整理成知识卡。"
           ]
+        },
+        {
+          id: "opamp-example-diff-common",
+          type: "example",
+          title: "例 1：由两输入电压同时求差模、共模与输出",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-08.jpg",
+              title: "差分放大电路例 1",
+              caption: "两输入分别为 5.0005 V 和 4.9995 V；比较理想与有限 CMRR 时的输出"
+            }
+          ],
+          body: [
+            "$u_{i1}=5.0005\\,\\mathrm V$、$u_{i2}=4.9995\\,\\mathrm V$，所以 $u_{id}=0.001\\,\\mathrm V$，$u_{ic}=5\\,\\mathrm V$。",
+            "$A_{ud}=80\\,\\mathrm{dB}=10^4$。若 $K_{CMR}\\to\\infty$，则 $A_{uc}=0$，$u_o=10\\,\\mathrm V$。",
+            "若 $K_{CMR}=100\\,\\mathrm{dB}=10^5$，则 $A_{uc}=A_{ud}/K_{CMR}=0.1$，输出还要叠加 $5\\times0.1=0.5\\,\\mathrm V$，得到 $10.5\\,\\mathrm V$。"
+          ]
+        },
+        {
+          id: "opamp-example-ecg-cmrr",
+          type: "example",
+          title: "例 2：心电图信号与 50 Hz 共模干扰",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-09.jpg",
+              title: "差分放大电路例 2",
+              caption: "由有用差模信号和共模噪声的允许输出反推所需 CMRR"
+            }
+          ],
+          body: [
+            "心电信号约 $2\\,\\mathrm{mV}$，要求输出 $5\\,\\mathrm V$，所需差模增益为 $A_{ud}=5/0.002=2500$。",
+            "共模噪声约 $5\\,\\mathrm{mV}$，输出允许不超过 $50\\,\\mathrm{mV}$，所以共模增益最大为 $A_{uc}=0.05/0.005=10$。",
+            "$K_{CMR}=20\\lg(2500/10)=47.96\\,\\mathrm{dB}$。LM741 的典型 CMRR 约 $96\\,\\mathrm{dB}$，满足要求。"
+          ]
+        },
+        {
+          id: "opamp-example-output-voltage",
+          type: "example",
+          title: "例 3：由输入、差模增益和 CMRR 求输出",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-10.jpg",
+              title: "差分放大电路例 3",
+              caption: "先由 CMRR 反求共模增益，再用差模/共模叠加求输出电压"
+            }
+          ],
+          body: [
+            "$u_{i1}=12\\,\\mathrm{mV}$、$u_{i2}=4\\,\\mathrm{mV}$，故 $u_{id}=8\\,\\mathrm{mV}$、$u_{ic}=8\\,\\mathrm{mV}$。",
+            "$A_{uc}=A_{ud}/K_{CMR}=75/150=0.5$，所以 $u_o=0.008\\times75+0.008\\times0.5=0.604\\,\\mathrm V$。"
+          ]
+        },
+        {
+          id: "opamp-example-coefficients",
+          type: "example",
+          title: "例 4：由输出电压表达式反求增益",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-11.jpg",
+              title: "差分放大电路例 4",
+              caption: "由 uo=1000ui1−999ui2 的系数反求 Aud、Auc 与 CMRR"
+            }
+          ],
+          body: [
+            "把 $u_o=1000u_{i1}-999u_{i2}$ 与 $u_o=(A_{ud}+A_{uc}/2)u_{i1}-(A_{ud}-A_{uc}/2)u_{i2}$ 对比，可得两个方程。",
+            "相加得 $2A_{ud}=1999$，故 $A_{ud}=999.5$；两式相减得 $A_{uc}=1$。因此 $K_{CMR}=999.5$，约 $59.99\\,\\mathrm{dB}$。"
+          ]
+        }
+      ]
+    },
+    {
+      id: "opamp-long-tail",
+      title: "长尾式与恒流源式差分电路",
+      summary: "公共发射极尾端元件只对共模信号形成强负反馈，对差模信号近似不提供负反馈；由此在保留差模增益的同时压低共模漂移。",
+      figures: [
+        {
+          src: "./assets/source/integrated-opamps/courseware/lecture-12.jpg",
+          title: "长尾式差分放大电路",
+          caption: "长尾电阻 Re 引入共模负反馈，同时负电源补偿尾端直流压降"
+        },
+        {
+          src: "./assets/source/integrated-opamps/courseware/lecture-16.jpg",
+          title: "恒流源式差分放大电路",
+          caption: "以恒流管 VT3 替代长尾电阻，提供很大的交流等效电阻"
+        }
+      ],
+      cards: [
+        {
+          id: "opamp-long-tail-topology",
+          type: "definition",
+          title: "长尾式差分电路与共模负反馈",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-12.jpg",
+              title: "长尾式差分电路课件",
+              caption: "公共发射极电阻 Re 称长尾电阻；负电源 -VEE 补偿其直流压降"
+            }
+          ],
+          body: [
+            "两只输入管共享公共发射极电阻 $R_e$，该电阻称为“长尾电阻”。它使两管发射极电流之和受到约束，从而对两输入端共同变化的共模信号形成强负反馈。",
+            "差模输入使一管电流增加、另一管电流减少，总发射极电流近似不变，因此 $R_e$ 对差模信号近似没有负反馈。",
+            "$R_e$ 越大，共模负反馈越强，共模增益和单管零漂越小；负电源用于补偿 $R_e$ 上的直流压降，维持合适偏置。"
+          ]
+        },
+        {
+          id: "opamp-long-tail-static",
+          type: "formula",
+          title: "长尾式电路静态工作点",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-13.jpg",
+              title: "长尾式差分电路静态分析",
+              caption: "利用左右对称和尾端电流 2IEQ 写基极回路电压方程"
+            }
+          ],
+          body: [
+            "零差输入时，左右完全对称，两管静态量相等，尾端电流为 $2I_{EQ}$。",
+            "先由基极回路求 $I_{BQ}$，再求 $I_{CQ}$、集电极对地电位和基极对地电位。"
+          ],
+          formula: String.raw`\begin{aligned}
+I_{BQ}&=\frac{V_{EE}-U_{BEQ}}
+{R+2(1+\beta)R_e}\\
+I_{CQ}&\approx\beta I_{BQ}\\
+U_{CQ}&=V_{CC}-I_{CQ}R_C\\
+U_{BQ}&\approx-I_{BQ}R
+\end{aligned}`
+        },
+        {
+          id: "opamp-long-tail-dynamic",
+          type: "formula",
+          title: "长尾式电路的差模动态分析",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-14.jpg",
+              title: "长尾式差分电路交流通路",
+              caption: "差模条件下尾端节点近似交流地，可拆成两个对称半电路"
+            }
+          ],
+          body: [
+            "差模交流分析时，尾端节点总电流变化近似为零，可视为交流地。每半个电路都等效为带 $R_C$ 的共射放大器。",
+            "负载 $R_L$ 跨接在两个集电极之间，对每个半电路等效为 $R_L/2$。两集电极电压变化方向相反。"
+          ],
+          formula: String.raw`\begin{aligned}
+\Delta u_{C1}
+&=-\frac{\beta\left(R_C\parallel R_L/2\right)}
+{R+r_{be}}\Delta u_{i1}\\
+\Delta u_o&=\Delta u_{C1}-\Delta u_{C2}\\
+A_d&=\frac{\Delta u_o}{\Delta u_{i1}-\Delta u_{i2}}
+=-\frac{\beta(R_C\parallel R_L/2)}{R+r_{be}}
+\end{aligned}`
+        },
+        {
+          id: "opamp-long-tail-ports",
+          type: "formula",
+          title: "长尾式电路的输入、输出电阻",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-15.jpg",
+              title: "长尾式差分电路增益与端口电阻",
+              caption: "双端输入电阻由两个半电路串联计；双端输出电阻为两只 Rc 串联"
+            }
+          ],
+          body: [
+            "差模输入时两个基极—发射极支路串联，因此差模输入电阻约为两个半电路输入电阻之和。",
+            "双端输出时，从两个集电极之间看进去，两个 $R_C$ 串联。若输出只取一侧，则端口电阻应改成单端定义。"
+          ],
+          formula: String.raw`R_{id}=2(R+r_{be}),
+\qquad R_o=2R_C
+\quad(\text{双端输出})`
+        },
+        {
+          id: "opamp-constant-current-tail-static",
+          type: "formula",
+          title: "恒流源式差分电路的静态分析",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-17.jpg",
+              title: "恒流源式差分电路静态分析",
+              caption: "先求 VT3 的尾端电流，再由左右对称各分得一半"
+            }
+          ],
+          body: [
+            "三极管 $VT_3$ 作为尾端恒流管，偏置由 $R_{b1}$、$R_{b2}$、$R_e$ 决定。忽略 $VT_3$ 基极电流时，先求分压得到 $U_{R_{b1}}$。",
+            "随后由 $VT_3$ 发射极电阻求尾端电流，左右输入管在对称条件下各承担一半。"
+          ],
+          formula: String.raw`\begin{aligned}
+U_{R_{b1}}&\approx
+\frac{R_{b1}}{R_{b1}+R_{b2}}(V_{CC}+V_{EE})\\
+I_{CQ3}&\approx I_{EQ3}
+=\frac{U_{R_{b1}}-U_{BEQ3}}{R_e}\\
+I_{CQ1}&=I_{CQ2}\approx\frac12I_{CQ3}
+\end{aligned}`
+        },
+        {
+          id: "opamp-constant-current-tail-dynamic",
+          type: "application",
+          title: "恒流源式电路的动态等效",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-18.jpg",
+              title: "恒流源式差分电路动态分析",
+              caption: "恒流管对差模信号相当于阻值很大的长尾电阻"
+            }
+          ],
+          body: [
+            "理想恒流源对交流信号具有很大的等效电阻，并对共模变化提供强烈负反馈；对差模信号的影响仍近似可忽略。",
+            "因此恒流源式差分电路的差模交流通路和基本公式与长尾式相同，主要优势是用有限电源和芯片面积获得更高的共模抑制。"
+          ],
+          formula: String.raw`A_d\approx-\frac{\beta(R_C\parallel R_L/2)}{R+r_{be}},
+\qquad
+R_{id}\approx2(R+r_{be}),
+\quad R_o\approx2R_C`
+        },
+        {
+          id: "opamp-tail-structure-comparison",
+          type: "judgment",
+          title: "基本式、长尾式、恒流源式的选择",
+          bullets: [
+            "<strong>基本式</strong>：结构最简单，但单端输出温漂和有限共模抑制是明显缺点。",
+            "<strong>长尾式</strong>：用大 $R_e$ 引入共模负反馈，CMRR 提高；但大电阻占用芯片面积且需要合适直流压降。",
+            "<strong>恒流源式</strong>：以恒流管提供大交流等效电阻，兼顾静态电流稳定和高 CMRR，是集成运放输入级的常用结构。",
+            "题目若给出尾端电阻 $R_e$，按长尾式求静态与动态；若尾端为恒流管，则先求恒流管电流，再按对称各分一半。"
+          ]
+        }
+      ]
+    },
+    {
+      id: "opamp-middle-stage",
+      title: "中间级与有源负载",
+      summary: "中间级负责提供主要电压增益；恒流源有源负载用高交流等效电阻换取高增益，并把差分输入转换为单端输出。",
+      figures: [
+        {
+          src: "./assets/source/integrated-opamps/courseware/lecture-19.jpg",
+          title: "有源负载单管共射放大电路",
+          caption: "VT3、VT2 构成镜像电流源，VT2 作为 VT1 的有源负载"
+        },
+        {
+          src: "./assets/source/integrated-opamps/courseware/lecture-20.jpg",
+          title: "有源负载差分放大电路",
+          caption: "差分输入、单端输出，并利用电流镜把差模电流变化转换为输出电流"
+        }
+      ],
+      cards: [
+        {
+          id: "opamp-middle-stage-requirements",
+          type: "definition",
+          title: "中间级的任务与指标",
+          body: [
+            "中间级的首要任务是提供足够大的电压放大倍数，使整个运放具有很高的开环增益。",
+            "同时希望中间级输入电阻较高、对前级负担小；还能向输出级提供足够的控制电流。恒流源有源负载和复合晶体管正是为这些目标服务。"
+          ]
+        },
+        {
+          id: "opamp-active-load-common-emitter",
+          type: "application",
+          title: "镜像电流源作共射级有源负载",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-19.jpg",
+              title: "有源负载单管共射电路课件",
+              caption: "VT1 为放大管；VT2 为有源负载；VT3、VT2 构成镜像电流源"
+            }
+          ],
+          body: [
+            "$VT_1$ 是放大管，$VT_2$ 是负载管。$VT_3$、$VT_2$ 构成镜像电流源，用参考电流设置 $VT_2$ 的静态电流。",
+            "$VT_2$ 的直流压降和静态电流可受控制，但对交流信号提供很高的等效电阻，因此共射级能获得远高于普通电阻负载的电压增益。"
+          ],
+          formula: String.raw`I\approx\frac{V_{CC}-U_{BE3}}{R},
+\qquad |A_u|\approx g_mR_{\mathrm{out}}`
+        },
+        {
+          id: "opamp-active-load-diffamp",
+          type: "formula",
+          title: "有源负载差分放大电路",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-20.jpg",
+              title: "有源负载差分放大电路课件",
+              caption: "差分输入、单端输出；电流镜完成差分到单端的转换"
+            }
+          ],
+          body: [
+            "输入级采用差分输入、单端输出。尾端恒流源决定总工作电流，顶部 $VT_3$、$VT_4$ 镜像电流源既作为有源负载，也完成差分到单端的转换。",
+            "差模输入使 $i_{C1}$ 与 $i_{C2}$ 反向变化；镜像关系使输出节点电流变化叠加，实现约等于双端输出时的差模电流响应。"
+          ],
+          formula: String.raw`\Delta i_o=\Delta i_{C4}-\Delta i_{C2}
+\approx2\Delta i_{C4}
+\qquad(\text{差模小信号})`
         }
       ]
     },
@@ -432,6 +770,82 @@ A_{od}(\mathrm{dB})=20\lg|A_{od}|`
           formula: String.raw`\alpha_{UIO}=\frac{\mathrm dU_{IO}}{\mathrm dT}`
         },
         {
+          id: "opamp-input-offset-current",
+          type: "formula",
+          title: "输入失调电流与温漂",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-21.jpg",
+              title: "输入失调电流与温漂课件",
+              caption: "输入失调电流定义为输出电压为零时两输入端偏置电流之差"
+            }
+          ],
+          body: [
+            "即使两输入端处于相同外部电压，内部差分输入级的偏置电流也不会完全相等。输出电压为零时，两输入端偏置电流之差的绝对值称为输入失调电流。",
+            "一般运放输入失调电流约为几十到上百纳安，高质量运放可低于 $1\\,\\mathrm{nA}$。其温漂用 $I_{IO}$ 对温度的变化率描述。"
+          ],
+          formula: String.raw`I_{IO}=|I_{B1}-I_{B2}|,
+\qquad
+\alpha_{IIO}=\frac{\mathrm dI_{IO}}{\mathrm dT}`
+        },
+        {
+          id: "opamp-input-bias-current",
+          type: "formula",
+          title: "输入偏置电流与差模输入电阻",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-22.jpg",
+              title: "输入偏置电流、差模输入电阻与 CMRR 课件",
+              caption: "输入偏置电流取两输入端电流平均值；rid 描述差模输入电压对电流的比值"
+            }
+          ],
+          body: [
+            "输入偏置电流 $I_{IB}$ 是输出电压为零时两输入端偏置电流的平均值。它流过外部源阻抗会形成直流误差。",
+            "差模输入电阻 $r_{id}$ 是差模输入电压变化与差模输入电流变化之比，一般运放可达数兆欧；更大值更有利于减轻信号源负载。"
+          ],
+          formula: String.raw`I_{IB}=\frac{I_{B1}+I_{B2}}2,
+\qquad
+r_{id}=\frac{\Delta U_{id}}{\Delta I_{id}}`
+        },
+        {
+          id: "opamp-input-limits-bandwidth",
+          type: "property",
+          title: "最大输入电压与开环带宽",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-23.jpg",
+              title: "输入电压范围与 −3 dB 带宽课件",
+              caption: "最大共模输入、最大差模输入以及开环差模增益下降 3 dB 的频率"
+            }
+          ],
+          body: [
+            "最大共模输入电压 $U_{Icm}$ 表示输入级能正常承受的共模输入范围。",
+            "最大差模输入电压 $U_{Idm}$ 表示同相端与反相端之间允许承受的最大电压，超过后可能造成输入级结反偏过载。",
+            "开环上限频率 $f_H$ 是开环差模增益 $A_{od}$ 比低频值下降 $3\\,\\mathrm{dB}$ 的频率，一般运放可能只有几赫到几千赫。"
+          ]
+        },
+        {
+          id: "opamp-gain-bandwidth-slew-rate",
+          type: "formula",
+          title: "单位增益带宽与转换速率",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-24.jpg",
+              title: "单位增益带宽与转换速率课件",
+              caption: "BW_G 对应开环增益下降到 0 dB；SR 描述大阶跃下输出电压的最大变化率"
+            }
+          ],
+          body: [
+            "单位增益带宽 $BW_G$ 是开环差模增益下降到 $0\\,\\mathrm{dB}$、即 $|A_{od}|=1$ 时的频率。",
+            "转换速率 $S_R$ 是额定负载下输入大幅阶跃时，输出电压的最大变化率。它限制大信号快速变化能力；输入信号的变化率不能无限增大。",
+            "其他常见指标还包括最大输出电压、静态功耗、输出电阻等。"
+          ],
+          formula: String.raw`BW_G:\quad 20\lg|A_{od}|=0\,\mathrm{dB},
+\qquad
+S_R=\left.\frac{\mathrm du_o}{\mathrm dt}\right|_{\max}
+\quad(\mathrm{V/\mu s})`
+        },
+        {
           id: "opamp-real-metrics",
           type: "property",
           title: "实际运放的主要技术指标",
@@ -440,6 +854,7 @@ A_{od}(\mathrm{dB})=20\lg|A_{od}|`
             "差模输入电阻 $r_{id}$ 与输出电阻 $r_o$：分别希望很大和很小。",
             "共模抑制比 $K_{CMR}$：越大，共模干扰与温漂抑制越强。",
             "输入失调电压 $U_{IO}$、输入偏置电流与失调电流：决定直流误差。",
+            "最大共模/差模输入电压：决定输入级允许的工作范围。",
             "失调温漂、共模输入范围、输出摆幅、带宽和转换速率：决定实际可用范围与动态性能。"
           ],
           note: "指标之间需要权衡。不能只凭一个“高增益”或“低失调”参数判断整个运放是否适合某电路。"
@@ -471,9 +886,34 @@ i_+&\approx i_-\approx0&&(\text{理想输入电阻})
 \end{aligned}`
         },
         {
+          id: "opamp-real-linear-range",
+          type: "formula",
+          title: "实际运放线性区到底有多窄",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-26.jpg",
+              title: "实际运放传输特性与线性区",
+              caption: "有限开环增益使传输曲线在原点附近形成一段很窄的线性区，然后进入饱和"
+            }
+          ],
+          body: [
+            "实际运放的开环增益有限，输出与输入差近似满足 $u_o\\approx A_{od}(u_+-u_-)$，但只在输出尚未触及饱和电平时成立。",
+            "以 F007 为例，$|U_{OPP}|\\approx14\\,\\mathrm V$、$A_{od}\\approx2\\times10^5$，输入差允许范围约为 $|u_+-u_-|\\le U_{OPP}/A_{od}=\\pm70\\,\\mu\\mathrm V$。一旦超过，输出进入非线性饱和。"
+          ],
+          formula: String.raw`|u_+-u_-|\le\frac{|U_{OPP}|}{A_{od}}
+\qquad(\text{线性区边界})`
+        },
+        {
           id: "opamp-saturation-region",
           type: "warning",
           title: "饱和区：输出接近电源轨且不再虚短",
+          figures: [
+            {
+              src: "./assets/source/integrated-opamps/courseware/lecture-25.jpg",
+              title: "理想运放非线性区传输特性",
+              caption: "理想运放输入电流仍为零，但输出在正、负饱和电平之间切换"
+            }
+          ],
           body: [
             "当输入差值把输出推到正、负输出摆幅极限后，运放进入非线性饱和区。输出只剩接近正、负电源轨的两个极限电平。",
             "此时输入电压差不再被强行压到零，<strong>虚短不成立</strong>；但理想输入电流仍近似为零，因此虚断仍成立。比较器和开环运放正是利用这一工作区判断输入大小。"
@@ -489,6 +929,13 @@ u_+<u_-&\Longrightarrow u_o\approx-U_{OPP}
       id: "opamp-exam-workflow",
       title: "全章解题主线",
       summary: "先识别电路级间功能，再做差模/共模分解，随后判断运放工作区，最后依据增益、CMRR 和输出定义完成计算。",
+      figures: [
+        {
+          src: "./assets/source/integrated-opamps/courseware/courseware-summary.jpg",
+          title: "第 5 章课件缩略总览",
+          caption: "按电流源、差分输入级、长尾/恒流源式、中间级与理想运放整理的 26 张课件索引"
+        }
+      ],
       cards: [
         {
           id: "opamp-diagnostic-order",
@@ -520,13 +967,14 @@ K_{CMR}&=\left|\frac{A_{ud}}{A_{uc}}\right|
         {
           id: "opamp-common-mistakes",
           type: "warning",
-          title: "新增内容中最容易混淆的五点",
+          title: "第 5 章最容易混淆的六点",
           bullets: [
             "把集成运放与集成比较器完全等同；比较器通常处于开环或正反馈，不能默认虚短。",
             "把恒流源的“直流电流稳定”与“交流电阻为零”混淆；作为有源负载时它的交流等效电阻很大。",
             "在双端/单端输出定义之间随意切换，导致差模增益多算或少算 2 倍。",
             "把理想共模抑制比写成 0；正确的是 $K_{CMR}\\to\\infty$。",
-            "在任何运放电路上都使用虚短；只有负反馈、线性、未饱和时才成立。"
+            "在任何运放电路上都使用虚短；只有负反馈、线性、未饱和时才成立。",
+            "把开环带宽 $f_H$ 与单位增益带宽 $BW_G$ 混为一谈：前者是下降 3 dB 的频率，后者是增益降到 1 的频率。"
           ]
         },
         {
@@ -535,7 +983,7 @@ K_{CMR}&=\left|\frac{A_{ud}}{A_{uc}}\right|
           title: "第 5 章公式链",
           body: [
             "电流源解决偏置，差分输入级分解并放大信号，CMRR 描述共模抑制，理想模型给出闭环分析所需的虚短虚断。",
-            "考试写题时先写适用条件，再写公式，能让结论即使在近似失效时仍然可判分。"
+            "长尾式和恒流源式通过尾端高交流阻抗加强共模负反馈；有源负载提高中间级增益；实际技术指标描述失调、带宽和动态限制。"
           ],
           formula: String.raw`\begin{aligned}
 I_{REF}&\approx\frac{V_{CC}-U_{BE}}{R}\\
@@ -543,6 +991,8 @@ u_{i1},u_{i2}&\longrightarrow
 \{u_{id},u_{ic}\}\\
 u_o&=A_{ud}u_{id}+A_{uc}u_{ic}\\
 K_{CMR}&=\left|\frac{A_{ud}}{A_{uc}}\right|\\
+A_d&\approx-\frac{\beta(R_C\parallel R_L/2)}{R+r_{be}}\\
+SR&=\left.\frac{\mathrm du_o}{\mathrm dt}\right|_{\max}\\
 \text{线性负反馈}&\Longrightarrow
 u_+\approx u_-,\quad i_+=i_-\approx0
 \end{aligned}`
