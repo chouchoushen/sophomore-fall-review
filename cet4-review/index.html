@@ -6,7 +6,7 @@
   <meta name="description" content="大学英语四级每日复习站：每日百词、约200词阅读、300词模拟阅读、200词模拟听力、四级考试声线与十套真题主题改编题。">
   <title>英语四级 · 每日复习站</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./css/styles.css?v=20261127-marked-spelling">
+  <link rel="stylesheet" href="./css/styles.css?v=20261203-meaning-choice">
 </head>
 <body>
   <a class="skip-link" href="#dailyArticle">跳到每日文章</a>
@@ -132,15 +132,20 @@
           <div>
             <p class="eyebrow">MY DAILY WORD LIST</p>
             <h3 id="markedWordReviewTitle">我的标记 · 每日复习</h3>
-            <p>在词卡或单词详情中点击 ☆，单词会保存在本机浏览器；开始复习后按百词式拼写：看释义、听发音、输入英文。</p>
+            <p>在词卡或单词详情中点击 ☆，单词会保存在本机浏览器；可选择“百词式拼写”或“看词选中文”，两种模式使用相同分组和错词回炉轮换。</p>
           </div>
           <div class="marked-word-review__stats" aria-live="polite">
             <span><strong id="markedWordCount">0</strong>已标记</span>
-            <span><strong id="markedWordReviewedCount">0</strong>今日已拼对</span>
+            <span><strong id="markedWordReviewedCount">0</strong>今日已通关</span>
           </div>
-          <button class="marked-word-review__start" id="startMarkedReview" type="button" data-start-marked-review>
-            开始今日拼写复习
-          </button>
+          <div class="marked-word-review__practice">
+            <button class="marked-word-review__start" id="startMarkedReview" type="button" data-start-marked-review>
+              开始今日拼写复习
+            </button>
+            <button class="marked-word-review__start marked-word-review__start--choice" id="startMarkedMeaning" type="button" data-start-marked-meaning>
+              看词选中文
+            </button>
+          </div>
         </div>
         <div class="marked-word-review__tools">
           <div class="filters marked-word-group-filters" role="group" aria-label="标记单词分类方式">
@@ -243,7 +248,7 @@
   <script defer src="./js/exam-difficulty-data.js?v=20261111-no-speaker-autoplay"></script>
   <script defer src="./js/audio-timings.js?v=20261112-natural-slow"></script>
   <script defer src="./js/lexicon-data.js?v=20261113-wordlookup"></script>
-  <script defer src="./js/app.js?v=20261127-marked-spelling"></script>
+  <script defer src="./js/app.js?v=20261203-meaning-choice"></script>
   <script defer src="../portal-back.js?v=20261106"></script>
 </body>
 </html>
