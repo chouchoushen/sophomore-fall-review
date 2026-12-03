@@ -1823,6 +1823,23 @@ body.meaning-choice-open {
   color: #a3352a;
 }
 
+.meaning-choice-option.is-wrong > strong {
+  display: grid;
+  gap: .12rem;
+  min-width: 0;
+}
+
+.meaning-choice-option__word {
+  color: #8e2f27;
+  font: 700 .9rem/1.35 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.meaning-choice-option__meaning {
+  color: #a95249;
+  font: 500 .74rem/1.5 var(--sans);
+}
+
 .meaning-choice-option.is-correct {
   border-color: #8cbf9f;
   background: #ebf7ef;

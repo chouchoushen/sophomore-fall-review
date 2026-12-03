@@ -1464,8 +1464,13 @@
       button.classList.add("is-wrong");
       button.disabled = true;
       button.setAttribute("aria-pressed", "true");
+      button.querySelector("strong").innerHTML = `
+        <b class="meaning-choice-option__word">${escapeHtml(option.word)}</b>
+        <span class="meaning-choice-option__meaning">${escapeHtml(option.meaning)}</span>
+      `;
       feedback.className = "spelling-practice__feedback is-wrong";
-      feedback.textContent = "这个释义不对，停留在当前词，再选一次。";
+      feedback.textContent =
+        `这个释义对应 ${option.word}，不是当前单词；停留在当前题再选一次。`;
       return;
     }
 
