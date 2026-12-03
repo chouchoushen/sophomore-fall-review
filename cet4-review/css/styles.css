@@ -738,6 +738,20 @@ main {
   background: #2d56d0;
 }
 
+.marked-word-review__practice {
+  display: grid;
+  gap: .4rem;
+}
+
+.marked-word-review__start--choice {
+  background: #fff;
+  color: var(--blue);
+}
+
+.marked-word-review__start--choice:hover {
+  background: #e9f0ff;
+}
+
 .marked-word-review__start:disabled,
 .marked-word-review__clear:disabled {
   cursor: default;
@@ -1493,7 +1507,36 @@ body.is-marked-review-open {
   background: #e3edff;
 }
 
+.vocabulary-practice-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+
+.vocabulary-practice-actions .spelling-practice-open {
+  grid-column: auto;
+  justify-self: auto;
+}
+
+.meaning-choice-open {
+  border-color: #e3c89b;
+  background: #fff8e9;
+  color: #87551c;
+}
+
+.meaning-choice-open:hover,
+.meaning-choice-open:focus-visible {
+  border-color: #c69242;
+  background: #ffefd1;
+}
+
 body.spelling-open {
+  overflow: hidden;
+}
+
+body.meaning-choice-open {
   overflow: hidden;
 }
 
@@ -1672,6 +1715,128 @@ body.spelling-open {
   color: var(--faint);
   font-size: .66rem;
   line-height: 1.6;
+}
+
+.meaning-choice-practice__prompt {
+  display: grid;
+  gap: .5rem;
+  min-height: 7.2rem;
+  place-content: center;
+  padding: 1rem;
+  border: 1px solid #d2ddf0;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(239, 244, 255, .95), rgba(250, 252, 255, .95));
+  text-align: center;
+}
+
+.meaning-choice-practice__prompt > span {
+  color: #5873a4;
+  font: .72rem var(--mono);
+}
+
+.meaning-choice-practice__word-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .7rem;
+  flex-wrap: wrap;
+}
+
+.meaning-choice-practice__word-row > strong {
+  color: #1f3558;
+  font: 700 clamp(1.75rem, 6vw, 2.55rem)/1.2 var(--serif);
+  letter-spacing: .015em;
+}
+
+.meaning-choice-practice__audio {
+  padding: .38rem .65rem;
+  border: 1px solid #bfcee8;
+  border-radius: 999px;
+  background: #fff;
+  color: #3157bc;
+  cursor: pointer;
+  font: 700 .66rem var(--sans);
+}
+
+.meaning-choice-practice__audio:hover,
+.meaning-choice-practice__audio:focus-visible {
+  border-color: #7797d6;
+  outline: none;
+  background: #eef4ff;
+}
+
+.meaning-choice-practice__options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  margin-top: .85rem;
+}
+
+.meaning-choice-option {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: .55rem;
+  align-items: center;
+  min-height: 4.4rem;
+  padding: .68rem .72rem;
+  border: 1px solid #cbd7ea;
+  border-radius: 9px;
+  background: #fff;
+  color: #2a3441;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color .15s, background .15s, transform .15s;
+}
+
+.meaning-choice-option:hover:not(:disabled),
+.meaning-choice-option:focus-visible:not(:disabled) {
+  border-color: #7592cf;
+  outline: none;
+  background: #f5f8ff;
+  transform: translateY(-1px);
+}
+
+.meaning-choice-option > span {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf2fb;
+  color: #536b93;
+  font: 700 .7rem var(--mono);
+}
+
+.meaning-choice-option > strong {
+  font: 600 .82rem/1.55 var(--sans);
+}
+
+.meaning-choice-option.is-wrong {
+  border-color: #dea69d;
+  background: #fff0ed;
+  color: #a3352a;
+}
+
+.meaning-choice-option.is-wrong > span {
+  background: #f6d9d3;
+  color: #a3352a;
+}
+
+.meaning-choice-option.is-correct {
+  border-color: #8cbf9f;
+  background: #ebf7ef;
+  color: #286343;
+}
+
+.meaning-choice-option.is-correct > span {
+  background: #d9efdf;
+  color: #286343;
+}
+
+.meaning-choice-option:disabled {
+  cursor: default;
+  opacity: 1;
 }
 
 .daily-word-grid {
@@ -3084,6 +3249,11 @@ footer p {
     grid-column: 1 / -1;
     justify-self: start;
   }
+
+  .marked-word-review__practice {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 680px) {
@@ -3159,6 +3329,14 @@ footer p {
     font-size: 1.1rem;
   }
 
+  .meaning-choice-practice__options {
+    grid-template-columns: 1fr;
+  }
+
+  .vocabulary-practice-actions {
+    justify-content: flex-start;
+  }
+
   .daily-word-grid {
     grid-template-columns: 1fr;
     max-height: none;
@@ -3203,6 +3381,10 @@ footer p {
     grid-column: auto;
     justify-self: stretch;
     width: 100%;
+  }
+
+  .marked-word-review__practice {
+    grid-template-columns: 1fr;
   }
 
   .marked-word-review__tools {

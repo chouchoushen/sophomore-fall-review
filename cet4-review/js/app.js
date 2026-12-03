@@ -352,6 +352,10 @@
   let spellingSession = null;
   let spellingAdvanceTimer = 0;
   let spellingSpeechTimer = 0;
+  let meaningChoiceSession = null;
+  let meaningChoiceAdvanceTimer = 0;
+  const meaningDistractorCache = new Map();
+  let orthographicBuckets = null;
   let visibleWordCount = 0;
   let quickWordResults = [];
   let quickWordActiveIndex = 0;
@@ -941,9 +945,14 @@
           <span><strong>${partCounts["v."]}</strong>动词</span>
           <span><strong>${partCounts["adj."] + partCounts["adv."]}</strong>形/副</span>
         </div>
-        <button class="spelling-practice-open" type="button" data-open-spelling>
-          ⌨ 拼写本期百词
-        </button>
+        <div class="vocabulary-practice-actions">
+          <button class="spelling-practice-open" type="button" data-open-spelling>
+            ⌨ 拼写本期百词
+          </button>
+          <button class="spelling-practice-open meaning-choice-open" type="button" data-open-meaning>
+            词 → 义 · 看词选中文
+          </button>
+        </div>
       </div>
       <div class="daily-word-group-modes" role="group" aria-label="百词分类方式">
         <button class="${dailyWordGroupMode === "part" ? "is-active" : ""}" type="button"
@@ -1097,6 +1106,8 @@
     }
     const panel = ensureSpellingPanel();
     closeWord();
+    closeMarkedReview();
+    closeMeaningChoicePractice();
     panel.hidden = false;
     document.body.classList.add("spelling-open");
     renderSpellingQuestion(true);
@@ -1265,6 +1276,390 @@
       session.nextRetry.clear();
       renderSpellingQuestion(true);
     }, 900);
+  }
+
+  function ensureMeaningChoicePanel() {
+    let panel = document.getElementById("meaningChoicePractice");
+    if (panel) return panel;
+    document.body.insertAdjacentHTML("beforeend", `
+      <div class="spelling-practice meaning-choice-practice" id="meaningChoicePractice" hidden>
+        <section class="spelling-practice__card meaning-choice-practice__card"
+          role="dialog" aria-modal="true" aria-labelledby="meaningChoiceTitle">
+          <button class="spelling-practice__close meaning-choice-practice__close"
+            type="button" aria-label="关闭看词选中文">×</button>
+          <header class="spelling-practice__head">
+            <p class="eyebrow" id="meaningChoiceEyebrow">DAILY 100 · WORD → MEANING</p>
+            <h2 id="meaningChoiceTitle">看单词选中文</h2>
+            <p id="meaningChoiceGroupStatus"></p>
+          </header>
+          <div class="spelling-practice__progress" aria-hidden="true"><i></i></div>
+          <div class="meaning-choice-practice__prompt">
+            <span id="meaningChoicePart"></span>
+            <div class="meaning-choice-practice__word-row">
+              <strong id="meaningChoiceWord"></strong>
+              <button class="meaning-choice-practice__audio" type="button"
+                data-meaning-audio aria-label="播放当前单词读音">🔊 播放</button>
+            </div>
+          </div>
+          <div class="meaning-choice-practice__options" id="meaningChoiceOptions"
+            role="group" aria-label="选择正确中文释义"></div>
+          <div class="spelling-practice__feedback" id="meaningChoiceFeedback"
+            role="status" aria-live="polite"></div>
+          <p class="spelling-practice__hint">
+            每 10 词一组，轮换顺序与拼写练习一致。选错后停在当前词并再选一次；
+            发生错误的单词会在本组末尾重新出现。
+          </p>
+        </section>
+      </div>
+    `);
+    panel = document.getElementById("meaningChoicePractice");
+    panel.querySelector(".meaning-choice-practice__close")
+      .addEventListener("click", closeMeaningChoicePractice);
+    panel.querySelector("[data-meaning-audio]").addEventListener("click", () => {
+      const item = currentMeaningChoiceItem();
+      if (item) playVocabularyAudio(item.word, "word");
+    });
+    panel.querySelector("#meaningChoiceOptions").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-meaning-option]");
+      if (button) chooseMeaningOption(Number(button.dataset.meaningOption));
+    });
+    panel.addEventListener("click", (event) => {
+      if (event.target === panel) closeMeaningChoicePractice();
+    });
+    return panel;
+  }
+
+  function openMeaningChoicePractice(options = {}) {
+    const dailyItems = currentDailyWordEntries
+      .map(({ item }) => item)
+      .filter(Boolean);
+    const items = (Array.isArray(options.items) ? options.items : dailyItems)
+      .filter((item) => wordMap.has(item?.word));
+    const source = options.source || "daily";
+    const sessionKey = options.key || `daily:${activeDailyDateKey}:meaning`;
+    if (!items.length) return;
+    if (
+      !meaningChoiceSession ||
+      meaningChoiceSession.key !== sessionKey ||
+      meaningChoiceSession.complete
+    ) {
+      const groups = [];
+      for (let index = 0; index < items.length; index += SPELLING_GROUP_SIZE) {
+        groups.push(items.slice(index, index + SPELLING_GROUP_SIZE));
+      }
+      meaningChoiceSession = {
+        key: sessionKey,
+        source,
+        title: options.title || "今日百词看词选中文",
+        eyebrow: options.eyebrow || "DAILY 100 · WORD → MEANING",
+        groups,
+        total: items.length,
+        groupIndex: 0,
+        queue: [...groups[0]],
+        index: 0,
+        retryRound: 0,
+        nextRetry: new Set(),
+        currentHadError: false,
+        locked: false,
+        complete: false,
+        options: []
+      };
+    }
+    const panel = ensureMeaningChoicePanel();
+    closeWord();
+    closeMarkedReview();
+    closeSpellingPractice();
+    panel.hidden = false;
+    document.body.classList.add("meaning-choice-open");
+    renderMeaningChoiceQuestion();
+  }
+
+  function closeMeaningChoicePractice() {
+    const panel = document.getElementById("meaningChoicePractice");
+    if (!panel) return;
+    window.clearTimeout(meaningChoiceAdvanceTimer);
+    meaningChoiceAdvanceTimer = 0;
+    panel.hidden = true;
+    document.body.classList.remove("meaning-choice-open");
+  }
+
+  function currentMeaningChoiceItem() {
+    if (!meaningChoiceSession || meaningChoiceSession.complete) return null;
+    return meaningChoiceSession.queue[meaningChoiceSession.index] || null;
+  }
+
+  function renderMeaningChoiceQuestion() {
+    const panel = ensureMeaningChoicePanel();
+    const session = meaningChoiceSession;
+    if (!session || panel.hidden) return;
+    panel.querySelector("#meaningChoiceEyebrow").textContent =
+      session.eyebrow || "DAILY 100 · WORD → MEANING";
+    panel.querySelector("#meaningChoiceTitle").textContent =
+      session.title || "看单词选中文";
+    if (session.complete) {
+      panel.querySelector("#meaningChoiceGroupStatus").textContent =
+        `已完成 ${session.total} 个单词`;
+      panel.querySelector(".spelling-practice__progress i").style.width = "100%";
+      panel.querySelector("#meaningChoicePart").textContent = "";
+      panel.querySelector("#meaningChoiceWord").textContent =
+        session.source === "marked"
+          ? "今日标记词选义全部完成"
+          : "今日百词选义全部完成";
+      panel.querySelector("[data-meaning-audio]").hidden = true;
+      panel.querySelector("#meaningChoiceOptions").innerHTML = "";
+      const feedback = panel.querySelector("#meaningChoiceFeedback");
+      feedback.className = "spelling-practice__feedback is-correct";
+      feedback.textContent = "所有分组和错词回炉均已完成，今日复习记录已保存。";
+      return;
+    }
+    const item = currentMeaningChoiceItem();
+    if (!item) {
+      advanceMeaningGroup();
+      return;
+    }
+    session.locked = false;
+    session.currentHadError = false;
+    session.options = buildMeaningChoiceOptions(item);
+    const groupNumber = session.groupIndex + 1;
+    const retryText = session.retryRound
+      ? ` · 回炉第 ${session.retryRound} 轮`
+      : "";
+    panel.querySelector("#meaningChoiceGroupStatus").textContent =
+      `第 ${groupNumber} / ${session.groups.length} 组 · ` +
+      `${session.index + 1} / ${session.queue.length}${retryText}`;
+    panel.querySelector(".spelling-practice__progress i").style.width =
+      `${session.queue.length ? (session.index / session.queue.length) * 100 : 0}%`;
+    panel.querySelector("#meaningChoicePart").textContent =
+      item.part.map((part) => part).join(" ");
+    panel.querySelector("#meaningChoiceWord").textContent = item.word;
+    panel.querySelector("[data-meaning-audio]").hidden = false;
+    panel.querySelector("#meaningChoiceOptions").innerHTML = session.options
+      .map((option, index) => `
+        <button class="meaning-choice-option" type="button"
+          data-meaning-option="${index}" aria-pressed="false">
+          <span>${String.fromCharCode(65 + index)}</span>
+          <strong>${escapeHtml(option.meaning)}</strong>
+        </button>
+      `).join("");
+    const feedback = panel.querySelector("#meaningChoiceFeedback");
+    feedback.className = "spelling-practice__feedback";
+    feedback.textContent = "选择一个中文释义；点击任意选项后都会朗读当前单词。";
+  }
+
+  function chooseMeaningOption(index) {
+    const session = meaningChoiceSession;
+    const item = currentMeaningChoiceItem();
+    if (!session || !item || session.complete || session.locked) return;
+    const option = session.options[index];
+    if (!option) return;
+    const panel = document.getElementById("meaningChoicePractice");
+    const buttons = [...panel.querySelectorAll("[data-meaning-option]")];
+    const button = buttons[index];
+    if (!button || button.disabled) return;
+
+    playVocabularyAudio(item.word, "word");
+    const feedback = panel.querySelector("#meaningChoiceFeedback");
+    if (!option.correct) {
+      session.currentHadError = true;
+      button.classList.add("is-wrong");
+      button.disabled = true;
+      button.setAttribute("aria-pressed", "true");
+      feedback.className = "spelling-practice__feedback is-wrong";
+      feedback.textContent = "这个释义不对，停留在当前词，再选一次。";
+      return;
+    }
+
+    session.locked = true;
+    button.classList.add("is-correct");
+    button.setAttribute("aria-pressed", "true");
+    buttons.forEach((choice) => {
+      choice.disabled = true;
+    });
+    feedback.className = "spelling-practice__feedback is-correct";
+    feedback.textContent = `回答正确：${item.meaning}`;
+    if (session.currentHadError) session.nextRetry.add(item.word);
+    if (session.source === "marked") {
+      markedReviewCompleted.add(item.word);
+      persistMarkedReview();
+      renderMarkedWords();
+    }
+    window.clearTimeout(meaningChoiceAdvanceTimer);
+    meaningChoiceAdvanceTimer = window.setTimeout(() => {
+      session.index += 1;
+      if (session.index < session.queue.length) {
+        renderMeaningChoiceQuestion();
+        return;
+      }
+      if (session.nextRetry.size) {
+        const retryWords = new Set(session.nextRetry);
+        session.nextRetry.clear();
+        session.queue = [...retryWords]
+          .map((word) => wordMap.get(word))
+          .filter(Boolean);
+        session.retryRound += 1;
+        session.index = 0;
+        renderMeaningChoiceQuestion();
+        return;
+      }
+      advanceMeaningGroup();
+    }, 750);
+  }
+
+  function advanceMeaningGroup() {
+    const session = meaningChoiceSession;
+    if (!session) return;
+    const panel = ensureMeaningChoicePanel();
+    if (session.groupIndex + 1 >= session.groups.length) {
+      session.complete = true;
+      renderMeaningChoiceQuestion();
+      return;
+    }
+    const feedback = panel.querySelector("#meaningChoiceFeedback");
+    feedback.className = "spelling-practice__feedback is-correct";
+    feedback.textContent = "本组已完成，正在进入下一组。";
+    window.clearTimeout(meaningChoiceAdvanceTimer);
+    meaningChoiceAdvanceTimer = window.setTimeout(() => {
+      session.groupIndex += 1;
+      session.queue = [...session.groups[session.groupIndex]];
+      session.index = 0;
+      session.retryRound = 0;
+      session.nextRetry.clear();
+      renderMeaningChoiceQuestion();
+    }, 900);
+  }
+
+  function buildMeaningChoiceOptions(item) {
+    const choices = [{
+      word: item.word,
+      meaning: item.meaning,
+      correct: true
+    }];
+    const usedMeanings = new Set([meaningChoiceKey(item.meaning)]);
+    const addChoice = (candidate) => {
+      if (choices.length >= 4 || !candidate || candidate.word === item.word) return;
+      const meaning = String(candidate.meaning || "").trim();
+      if (!meaning || /^(形近词|近义词|同族词|衍生词).*：/.test(meaning)) return;
+      const key = meaningChoiceKey(meaning);
+      if (!key || usedMeanings.has(key)) return;
+      usedMeanings.add(key);
+      choices.push({ word: candidate.word, meaning, correct: false });
+    };
+
+    const candidateMap = new Map();
+    (item.similar || [])
+      .map((word) => wordMap.get(String(word || "").trim().toLowerCase()))
+      .filter(Boolean)
+      .forEach((candidate) => candidateMap.set(candidate.word, candidate));
+    getOrthographicDistractors(item).forEach((candidate) =>
+      candidateMap.set(candidate.word, candidate)
+    );
+    [...candidateMap.values()]
+      .map((candidate) => ({
+        candidate,
+        score: orthographicSimilarityScore(item.word, candidate.word)
+      }))
+      .sort(
+        (left, right) =>
+          right.score - left.score ||
+          left.candidate.word.localeCompare(right.candidate.word)
+      )
+      .forEach(({ candidate }) => {
+        if (choices.length < 4) addChoice(candidate);
+      });
+
+    let seed = hashText(`${dateKey}:${item.word}:meaning-choice`) || 1;
+    for (let index = choices.length - 1; index > 0; index -= 1) {
+      seed = Math.imul(seed ^ (seed >>> 15), 2246822507) >>> 0;
+      const target = seed % (index + 1);
+      [choices[index], choices[target]] = [choices[target], choices[index]];
+    }
+    return choices;
+  }
+
+  function getOrthographicDistractors(item) {
+    if (meaningDistractorCache.has(item.word)) {
+      return meaningDistractorCache.get(item.word);
+    }
+    const target = String(item.word || "").toLowerCase();
+    if (!orthographicBuckets) {
+      orthographicBuckets = new Map();
+      [...wordMap.values()].forEach((candidate) => {
+        const first = String(candidate.word || "").charAt(0).toLowerCase();
+        if (!first) return;
+        if (!orthographicBuckets.has(first)) orthographicBuckets.set(first, []);
+        orthographicBuckets.get(first).push(candidate);
+      });
+    }
+    const candidates = (orthographicBuckets.get(target.charAt(0)) || [])
+      .filter((candidate) => {
+        const word = String(candidate.word || "").toLowerCase();
+        return (
+          word &&
+          word !== target &&
+          candidate.meaning &&
+          !/^(形近词|近义词|同族词|衍生词).*：/.test(candidate.meaning)
+        );
+      })
+      .map((candidate) => ({
+        item: candidate,
+        score: orthographicSimilarityScore(target, candidate.word)
+      }))
+      .filter(({ score }) => Number.isFinite(score))
+      .sort(
+        (left, right) =>
+          right.score - left.score ||
+          left.item.word.localeCompare(right.item.word)
+      )
+      .slice(0, 48)
+      .map(({ item: candidate }) => candidate);
+    meaningDistractorCache.set(item.word, candidates);
+    return candidates;
+  }
+
+  function orthographicSimilarityScore(target, candidate) {
+    const left = String(target || "").toLowerCase();
+    const right = String(candidate || "").toLowerCase();
+    if (!left || !right || left === right) return -Infinity;
+    let prefix = 0;
+    while (
+      prefix < left.length &&
+      prefix < right.length &&
+      left[prefix] === right[prefix]
+    ) {
+      prefix += 1;
+    }
+    let suffix = 0;
+    while (
+      suffix < left.length - prefix &&
+      suffix < right.length - prefix &&
+      left[left.length - 1 - suffix] === right[right.length - 1 - suffix]
+    ) {
+      suffix += 1;
+    }
+    const leftPairs = new Set();
+    for (let index = 0; index < left.length - 1; index += 1) {
+      leftPairs.add(left.slice(index, index + 2));
+    }
+    let sharedPairs = 0;
+    for (let index = 0; index < right.length - 1; index += 1) {
+      if (leftPairs.has(right.slice(index, index + 2))) sharedPairs += 1;
+    }
+    if (prefix === 0 && sharedPairs === 0 && suffix === 0) return -Infinity;
+    return (
+      prefix * 6 +
+      suffix * 3 +
+      sharedPairs * 2 +
+      (left[0] === right[0] ? 8 : 0) +
+      (left[0] === right[0] && left[1] === right[1] ? 6 : 0) -
+      Math.abs(left.length - right.length) * 0.75
+    );
+  }
+
+  function meaningChoiceKey(value) {
+    return String(value || "")
+      .toLowerCase()
+      .replace(/[a-z]+\./g, "")
+      .replace(/[\s，。；、,.!！?？:：;；()（）]/g, "");
   }
 
   function createSpeechReader({ body, toolbar, text, targetWords = [], label, audioKey }) {
@@ -2081,8 +2476,9 @@
     const root = document.getElementById("markedWordGroups");
     const empty = document.getElementById("markedWordEmpty");
     const start = document.getElementById("startMarkedReview");
+    const meaningStart = document.getElementById("startMarkedMeaning");
     const clear = document.querySelector("[data-clear-marked]");
-    if (!root || !empty || !start || !clear) return;
+    if (!root || !empty || !start || !meaningStart || !clear) return;
 
     const items = getMarkedItems();
     const reviewedCount = items.filter((item) =>
@@ -2092,10 +2488,16 @@
     document.getElementById("markedWordCount").textContent = items.length;
     document.getElementById("markedWordReviewedCount").textContent = reviewedCount;
     start.disabled = items.length === 0;
+    meaningStart.disabled = items.length === 0;
     start.textContent = items.length
       ? reviewedCount >= items.length
         ? "再拼一遍今日单词"
         : "开始今日拼写复习"
+      : "暂无标记词";
+    meaningStart.textContent = items.length
+      ? reviewedCount >= items.length
+        ? "再看一遍选义"
+        : "开始看词选中文"
       : "暂无标记词";
     clear.disabled = items.length === 0;
     empty.hidden = items.length > 0;
@@ -2161,7 +2563,7 @@
     });
   }
 
-  function openMarkedReview(startIndex = 0) {
+  function openMarkedReview(startIndex = 0, mode = "spelling") {
     const allWords = orderedMarkedItems();
     const pendingWords = allWords.filter(
       (item) => !markedReviewCompleted.has(item.word)
@@ -2172,13 +2574,23 @@
     const words = [...pendingWords, ...reviewedWords];
     if (!words.length) return;
     const signature = words.map((item) => item.word).join("|");
-    openSpellingPractice({
+    const options = {
       items: words,
       source: "marked",
       key: `marked:${dateKey}:${hashText(signature)}:${startIndex}`,
-      eyebrow: `MARKED WORDS · ${dateKey}`,
-      title: "今日标记词拼写"
-    });
+      eyebrow: `MARKED WORDS · ${dateKey}`
+    };
+    if (mode === "meaning") {
+      openMeaningChoicePractice({
+        ...options,
+        title: "今日标记词看词选中文"
+      });
+    } else {
+      openSpellingPractice({
+        ...options,
+        title: "今日标记词拼写"
+      });
+    }
   }
 
   function closeMarkedReview() {
@@ -2878,7 +3290,11 @@
         return;
       }
       if (event.target.closest("[data-start-marked-review]")) {
-        openMarkedReview();
+        openMarkedReview(0, "spelling");
+        return;
+      }
+      if (event.target.closest("[data-start-marked-meaning]")) {
+        openMarkedReview(0, "meaning");
         return;
       }
       if (event.target.closest("[data-clear-marked]")) {
@@ -2910,6 +3326,10 @@
     document.getElementById("dailyVocabReview").addEventListener("click", (event) => {
       if (event.target.closest("[data-open-spelling]")) {
         openSpellingPractice();
+        return;
+      }
+      if (event.target.closest("[data-open-meaning]")) {
+        openMeaningChoicePractice();
         return;
       }
       const bookmark = event.target.closest("[data-bookmark-word]");
@@ -3050,6 +3470,7 @@
         closeWord();
         closeMarkedReview();
         closeSpellingPractice();
+        closeMeaningChoicePractice();
       }
     });
     window.addEventListener("scroll", hideWordMeaningPopover, {
