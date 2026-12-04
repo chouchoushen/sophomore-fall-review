@@ -354,6 +354,7 @@
   let spellingSpeechTimer = 0;
   let meaningChoiceSession = null;
   let meaningChoiceAdvanceTimer = 0;
+  let meaningChoiceSpeechTimer = 0;
   const meaningDistractorCache = new Map();
   let orthographicBuckets = null;
   let visibleWordCount = 0;
@@ -364,6 +365,7 @@
   let examReaders = [];
   let activeReader = null;
   let vocabularyAudio = null;
+  let vocabularyAudioFinish = null;
 
   const now = new Date();
   const dayIndex = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
@@ -1306,7 +1308,8 @@
           <div class="spelling-practice__feedback" id="meaningChoiceFeedback"
             role="status" aria-live="polite"></div>
           <p class="spelling-practice__hint">
-            每 10 词一组，轮换顺序与拼写练习一致。选错后停在当前词并再选一次；
+            每词出现时会自动朗读；选对后读完当前单词再进入下一题，选错则朗读错误选项对应的单词并停留重选。
+            每 10 词一组，轮换顺序与拼写练习一致；
             发生错误的单词会在本组末尾重新出现。
           </p>
         </section>
@@ -1378,7 +1381,9 @@
     const panel = document.getElementById("meaningChoicePractice");
     if (!panel) return;
     window.clearTimeout(meaningChoiceAdvanceTimer);
+    window.clearTimeout(meaningChoiceSpeechTimer);
     meaningChoiceAdvanceTimer = 0;
+    meaningChoiceSpeechTimer = 0;
     panel.hidden = true;
     document.body.classList.remove("meaning-choice-open");
   }
@@ -1443,7 +1448,18 @@
       `).join("");
     const feedback = panel.querySelector("#meaningChoiceFeedback");
     feedback.className = "spelling-practice__feedback";
-    feedback.textContent = "选择一个中文释义；点击任意选项后都会朗读当前单词。";
+    feedback.textContent = "听当前单词的读音，再选择正确中文释义。";
+    window.clearTimeout(meaningChoiceSpeechTimer);
+    const expected = item.word;
+    meaningChoiceSpeechTimer = window.setTimeout(() => {
+      if (
+        currentMeaningChoiceItem()?.word === expected &&
+        !panel.hidden &&
+        !session.locked
+      ) {
+        playVocabularyAudio(expected, "word");
+      }
+    }, 180);
   }
 
   function chooseMeaningOption(index) {
@@ -1457,8 +1473,9 @@
     const button = buttons[index];
     if (!button || button.disabled) return;
 
-    playVocabularyAudio(item.word, "word");
     const feedback = panel.querySelector("#meaningChoiceFeedback");
+    const selectedWord = option.correct ? item.word : option.word;
+    const playback = playVocabularyAudioWithCompletion(selectedWord, "word");
     if (!option.correct) {
       session.currentHadError = true;
       button.classList.add("is-wrong");
@@ -1481,7 +1498,7 @@
       choice.disabled = true;
     });
     feedback.className = "spelling-practice__feedback is-correct";
-    feedback.textContent = `回答正确：${item.meaning}`;
+    feedback.textContent = `回答正确：${item.meaning}。读完单词后进入下一题。`;
     if (session.currentHadError) session.nextRetry.add(item.word);
     if (session.source === "marked") {
       markedReviewCompleted.add(item.word);
@@ -1489,25 +1506,34 @@
       renderMarkedWords();
     }
     window.clearTimeout(meaningChoiceAdvanceTimer);
-    meaningChoiceAdvanceTimer = window.setTimeout(() => {
-      session.index += 1;
-      if (session.index < session.queue.length) {
-        renderMeaningChoiceQuestion();
+    void playback.then(() => {
+      if (
+        meaningChoiceSession !== session ||
+        panel.hidden ||
+        currentMeaningChoiceItem()?.word !== item.word
+      ) {
         return;
       }
-      if (session.nextRetry.size) {
-        const retryWords = new Set(session.nextRetry);
-        session.nextRetry.clear();
-        session.queue = [...retryWords]
-          .map((word) => wordMap.get(word))
-          .filter(Boolean);
-        session.retryRound += 1;
-        session.index = 0;
-        renderMeaningChoiceQuestion();
-        return;
-      }
-      advanceMeaningGroup();
-    }, 750);
+      meaningChoiceAdvanceTimer = window.setTimeout(() => {
+        session.index += 1;
+        if (session.index < session.queue.length) {
+          renderMeaningChoiceQuestion();
+          return;
+        }
+        if (session.nextRetry.size) {
+          const retryWords = new Set(session.nextRetry);
+          session.nextRetry.clear();
+          session.queue = [...retryWords]
+            .map((word) => wordMap.get(word))
+            .filter(Boolean);
+          session.retryRound += 1;
+          session.index = 0;
+          renderMeaningChoiceQuestion();
+          return;
+        }
+        advanceMeaningGroup();
+      }, 350);
+    });
   }
 
   function advanceMeaningGroup() {
@@ -1551,9 +1577,13 @@
     };
 
     const candidateMap = new Map();
-    (item.similar || [])
+    Object.values(item.forms || {})
+      .flat()
       .map((word) => wordMap.get(String(word || "").trim().toLowerCase()))
-      .filter(Boolean)
+      .filter(
+        (candidate) =>
+          candidate && !isMorphologicalRelative(item, candidate.word)
+      )
       .forEach((candidate) => candidateMap.set(candidate.word, candidate));
     getOrthographicDistractors(item).forEach((candidate) =>
       candidateMap.set(candidate.word, candidate)
@@ -1601,6 +1631,7 @@
         return (
           word &&
           word !== target &&
+          !isMorphologicalRelative(item, word) &&
           candidate.meaning &&
           !/^(形近词|近义词|同族词|衍生词).*：/.test(candidate.meaning)
         );
@@ -1665,6 +1696,53 @@
       .toLowerCase()
       .replace(/[a-z]+\./g, "")
       .replace(/[\s，。；、,.!！?？:：;；()（）]/g, "");
+  }
+
+  function isMorphologicalRelative(item, candidateWord) {
+    const candidate = String(candidateWord || "").toLowerCase();
+    if (!candidate) return true;
+    const familyWords = new Set();
+    const collectFamily = (value) => {
+      if (Array.isArray(value)) {
+        value.forEach((word) => {
+          const normalized = String(word || "").trim().toLowerCase();
+          if (normalized) familyWords.add(normalized);
+        });
+      } else if (value && typeof value === "object") {
+        Object.values(value).forEach(collectFamily);
+      }
+    };
+    collectFamily(item.memory || {});
+    if (familyWords.has(candidate)) return true;
+    const targetRoot = morphologicalRoot(item.word);
+    const candidateRoot = morphologicalRoot(candidate);
+    return (
+      targetRoot.length >= 4 &&
+      candidateRoot.length >= 4 &&
+      targetRoot === candidateRoot
+    );
+  }
+
+  function morphologicalRoot(value) {
+    let root = String(value || "").toLowerCase();
+    const suffixes = [
+      "ational", "ation", "ition", "ically", "ability", "ibility",
+      "ment", "ness", "ingly", "edly", "able", "ible", "less",
+      "ful", "ous", "ive", "ity", "ing", "ed", "ly", "al",
+      "er", "or", "ist", "ism", "s"
+    ];
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const suffix of suffixes) {
+        if (root.endsWith(suffix) && root.length - suffix.length >= 4) {
+          root = root.slice(0, -suffix.length);
+          changed = true;
+          break;
+        }
+      }
+    }
+    return root;
   }
 
   function createSpeechReader({ body, toolbar, text, targetWords = [], label, audioKey }) {
@@ -3544,36 +3622,71 @@
   }
 
   function stopVocabularyAudio() {
-    if (!vocabularyAudio) return;
-    vocabularyAudio.pause();
-    vocabularyAudio.currentTime = 0;
+    if (vocabularyAudio) {
+      vocabularyAudio.pause();
+      vocabularyAudio.currentTime = 0;
+    }
     vocabularyAudio = null;
+    vocabularyAudioFinish?.();
+    vocabularyAudioFinish = null;
   }
 
   function playVocabularyAudio(wordKey, kind) {
+    void playVocabularyAudioWithCompletion(wordKey, kind);
+  }
+
+  function playVocabularyAudioWithCompletion(wordKey, kind) {
     const item = wordMap.get(wordKey);
-    if (!item) return;
+    if (!item) return Promise.resolve();
     activeReader?.stop();
     activeReader = null;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     stopVocabularyAudio();
     const fallback = kind === "word" ? item.word : item.example;
-    if (!fallback) return;
+    if (!fallback) return Promise.resolve();
     const fallbackRate = kind === "word" ? 0.82 : 0.74;
-    if (kind === "word" && item.isRelatedOnly) {
-      speak(fallback, fallbackRate);
-      return;
-    }
-    const fileName = item.word.replace(/[^a-z0-9_-]/gi, "_");
-    const source =
-      kind === "word"
-        ? `./audio/words/${fileName}.mp3?v=${AUDIO_CACHE_VERSION}`
-        : `./audio/examples/${fileName}.mp3?v=${AUDIO_CACHE_VERSION}`;
-    vocabularyAudio = new Audio(source);
-    if (kind === "example") vocabularyAudio.playbackRate = 0.94;
-    vocabularyAudio.play().catch(() => {
-      vocabularyAudio = null;
-      speak(fallback, fallbackRate);
+    return new Promise((resolve) => {
+      let settled = false;
+      let fallbackStarted = false;
+      let timeout = 0;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        vocabularyAudio = null;
+        if (vocabularyAudioFinish === finish) vocabularyAudioFinish = null;
+        resolve();
+      };
+      const startFallbackSpeech = () => {
+        if (settled || fallbackStarted) return;
+        fallbackStarted = true;
+        if (!("speechSynthesis" in window)) {
+          finish();
+          return;
+        }
+        const utterance = new SpeechSynthesisUtterance(fallback);
+        configureEnglishUtterance(utterance, fallbackRate);
+        utterance.onend = finish;
+        utterance.onerror = finish;
+        window.speechSynthesis.speak(utterance);
+      };
+      vocabularyAudioFinish = finish;
+      timeout = window.setTimeout(finish, 15000);
+      if (kind === "word" && item.isRelatedOnly) {
+        startFallbackSpeech();
+        return;
+      }
+      const fileName = item.word.replace(/[^a-z0-9_-]/gi, "_");
+      const source =
+        kind === "word"
+          ? `./audio/words/${fileName}.mp3?v=${AUDIO_CACHE_VERSION}`
+          : `./audio/examples/${fileName}.mp3?v=${AUDIO_CACHE_VERSION}`;
+      const audio = new Audio(source);
+      vocabularyAudio = audio;
+      audio.onended = finish;
+      audio.onerror = startFallbackSpeech;
+      if (kind === "example") audio.playbackRate = 0.94;
+      audio.play().catch(startFallbackSpeech);
     });
   }
 
