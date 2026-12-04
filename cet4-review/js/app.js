@@ -68,6 +68,7 @@
   const WORD_KEY = "cet4-review.mastered.v1";
   const MARKED_WORD_KEY = "cet4-review.marked.v1";
   const MARKED_REVIEW_KEY = "cet4-review.marked-review.v1";
+  const REVIEW_HISTORY_KEY = "cet4-review.review-history.v1";
   const DAILY_WORD_HISTORY_KEY = "cet4-review.daily-100-history.v1";
   const DAILY_WORD_COUNT = 100;
   const DAILY_REVIEW_COUNT = 6;
@@ -85,6 +86,22 @@
     sunlight: "sun（太阳）+ light（光）：太阳发出的光 = 日光"
   };
   let dailyWordHistory = readJson(DAILY_WORD_HISTORY_KEY, {});
+  const storedReviewHistory = readJson(REVIEW_HISTORY_KEY, {});
+  const reviewHistory = {
+    wrongCounts:
+      storedReviewHistory?.wrongCounts &&
+      typeof storedReviewHistory.wrongCounts === "object"
+        ? storedReviewHistory.wrongCounts
+        : {},
+    sessions:
+      storedReviewHistory?.sessions &&
+      typeof storedReviewHistory.sessions === "object"
+        ? storedReviewHistory.sessions
+        : {},
+    sequence: Number.isSafeInteger(storedReviewHistory?.sequence)
+      ? storedReviewHistory.sequence
+      : 1
+  };
   let wordDailyEditions = new Map();
   const mastered = new Set(readJson(WORD_KEY, []));
   const storedMarkedWords = readJson(MARKED_WORD_KEY, []);
@@ -1085,9 +1102,10 @@
       spellingSession.key !== sessionKey ||
       spellingSession.complete
     ) {
+      const orderedItems = prepareReviewItems(items, source, "spelling");
       const groups = [];
-      for (let index = 0; index < items.length; index += SPELLING_GROUP_SIZE) {
-        groups.push(items.slice(index, index + SPELLING_GROUP_SIZE));
+      for (let index = 0; index < orderedItems.length; index += SPELLING_GROUP_SIZE) {
+        groups.push(orderedItems.slice(index, index + SPELLING_GROUP_SIZE));
       }
       spellingSession = {
         key: sessionKey,
@@ -1095,7 +1113,7 @@
         title: options.title || "今日百词拼写",
         eyebrow: options.eyebrow || "DAILY 100 · SPELLING",
         groups,
-        total: items.length,
+        total: orderedItems.length,
         groupIndex: 0,
         queue: [...groups[0]],
         index: 0,
@@ -1218,6 +1236,7 @@
         .replace(/\s+/g, " ");
     if (normalize(input.value) !== normalize(item.word)) {
       session.currentHadError = true;
+      recordReviewError("spelling", session.source, item.word);
       feedback.className = "spelling-practice__feedback is-wrong";
       feedback.innerHTML =
         `拼写错误，正确拼写是：<strong>${escapeHtml(item.word)}</strong>`;
@@ -1227,6 +1246,7 @@
     }
     if (session.currentHadError) session.nextRetry.add(item.word);
     session.locked = true;
+    recordReviewCompletion("spelling", session.source, item.word);
     input.disabled = true;
     feedback.className = "spelling-practice__feedback is-correct";
     feedback.textContent = "拼写正确。";
@@ -1346,9 +1366,10 @@
       meaningChoiceSession.key !== sessionKey ||
       meaningChoiceSession.complete
     ) {
+      const orderedItems = prepareReviewItems(items, source, "meaning");
       const groups = [];
-      for (let index = 0; index < items.length; index += SPELLING_GROUP_SIZE) {
-        groups.push(items.slice(index, index + SPELLING_GROUP_SIZE));
+      for (let index = 0; index < orderedItems.length; index += SPELLING_GROUP_SIZE) {
+        groups.push(orderedItems.slice(index, index + SPELLING_GROUP_SIZE));
       }
       meaningChoiceSession = {
         key: sessionKey,
@@ -1356,7 +1377,7 @@
         title: options.title || "今日百词看词选中文",
         eyebrow: options.eyebrow || "DAILY 100 · WORD → MEANING",
         groups,
-        total: items.length,
+        total: orderedItems.length,
         groupIndex: 0,
         queue: [...groups[0]],
         index: 0,
@@ -1478,6 +1499,7 @@
     const playback = playVocabularyAudioWithCompletion(selectedWord, "word");
     if (!option.correct) {
       session.currentHadError = true;
+      recordReviewError("meaning", session.source, item.word);
       button.classList.add("is-wrong");
       button.disabled = true;
       button.setAttribute("aria-pressed", "true");
@@ -1492,6 +1514,7 @@
     }
 
     session.locked = true;
+    recordReviewCompletion("meaning", session.source, item.word);
     button.classList.add("is-correct");
     button.setAttribute("aria-pressed", "true");
     buttons.forEach((choice) => {
@@ -1696,6 +1719,116 @@
       .toLowerCase()
       .replace(/[a-z]+\./g, "")
       .replace(/[\s，。；、,.!！?？:：;；()（）]/g, "");
+  }
+
+  function prepareReviewItems(items, source, mode) {
+    const baseItems = uniqueReviewItems(items);
+    const storageKey = `${mode}:${source}`;
+    const previous = reviewHistory.sessions[storageKey];
+    const completed = new Set(
+      Array.isArray(previous?.completed) ? previous.completed : []
+    );
+    const unfinished = (Array.isArray(previous?.order) ? previous.order : [])
+      .filter(
+        (word) =>
+          !completed.has(word) &&
+          wordMap.has(word) &&
+          (source !== "marked" || markedWords.has(word))
+      )
+      .map((word) => wordMap.get(word));
+    const frequentLimit = Math.min(
+      30,
+      Math.max(8, Math.ceil(baseItems.length * 0.25))
+    );
+    const frequentMistakes = Object.entries(reviewHistory.wrongCounts)
+      .map(([word, count]) => ({ word, count: Number(count) || 0 }))
+      .filter(
+        ({ word, count }) =>
+          count > 0 &&
+          wordMap.has(word) &&
+          (source !== "marked" || markedWords.has(word))
+      )
+      .sort(
+        (left, right) =>
+          right.count - left.count || left.word.localeCompare(right.word)
+      )
+      .slice(0, frequentLimit)
+      .map(({ word }) => wordMap.get(word));
+    const priorityItems = uniqueReviewItems([
+      ...unfinished,
+      ...frequentMistakes
+    ]);
+    const rotatedBase = seededShuffleReviewItems(
+      baseItems,
+      `${dateKey}:${source}:${mode}:${reviewHistory.sequence}`
+    );
+    const targetSize = Math.max(baseItems.length, priorityItems.length);
+    const ordered = uniqueReviewItems([...priorityItems, ...rotatedBase])
+      .slice(0, targetSize);
+    reviewHistory.sessions[storageKey] = {
+      mode,
+      source,
+      startedAt: new Date().toISOString(),
+      sequence: reviewHistory.sequence,
+      order: ordered.map((item) => item.word),
+      completed: [],
+      errors: {}
+    };
+    reviewHistory.sequence += 1;
+    persistReviewHistory();
+    return ordered;
+  }
+
+  function uniqueReviewItems(items) {
+    const seen = new Set();
+    return (items || []).filter((item) => {
+      if (!item?.word || !wordMap.has(item.word) || seen.has(item.word)) {
+        return false;
+      }
+      seen.add(item.word);
+      return true;
+    });
+  }
+
+  function seededShuffleReviewItems(items, seedText) {
+    return [...items]
+      .map((item) => ({
+        item,
+        order: hashText(`${seedText}:${item.word}`)
+      }))
+      .sort(
+        (left, right) =>
+          left.order - right.order ||
+          left.item.word.localeCompare(right.item.word)
+      )
+      .map(({ item }) => item);
+  }
+
+  function recordReviewError(mode, source, word) {
+    if (!wordMap.has(word)) return;
+    const count = Number(reviewHistory.wrongCounts[word]) || 0;
+    reviewHistory.wrongCounts[word] = count + 1;
+    const state = reviewHistory.sessions[`${mode}:${source}`];
+    if (state) {
+      state.errors = state.errors || {};
+      state.errors[word] = (Number(state.errors[word]) || 0) + 1;
+    }
+    persistReviewHistory();
+  }
+
+  function recordReviewCompletion(mode, source, word) {
+    const state = reviewHistory.sessions[`${mode}:${source}`];
+    if (!state) return;
+    const completed = new Set(
+      Array.isArray(state.completed) ? state.completed : []
+    );
+    completed.add(word);
+    state.completed = [...completed];
+    persistReviewHistory();
+  }
+
+  function persistReviewHistory() {
+    localStorage.setItem(REVIEW_HISTORY_KEY, JSON.stringify(reviewHistory));
   }
 
   function isMorphologicalRelative(item, candidateWord) {
