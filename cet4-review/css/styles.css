@@ -1809,7 +1809,18 @@ body.meaning-choice-open {
 }
 
 .meaning-choice-option > strong {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem .4rem;
+  align-items: baseline;
   font: 600 .82rem/1.55 var(--sans);
+}
+
+.meaning-choice-option__part {
+  display: inline-block;
+  color: #526b98;
+  font: 700 .66rem/1.35 var(--mono);
+  font-style: normal;
 }
 
 .meaning-choice-option.is-wrong {
@@ -1838,6 +1849,10 @@ body.meaning-choice-open {
 .meaning-choice-option__meaning {
   color: #a95249;
   font: 500 .74rem/1.5 var(--sans);
+}
+
+.meaning-choice-option.is-wrong .meaning-choice-option__part {
+  color: #94534c;
 }
 
 .meaning-choice-option.is-correct {

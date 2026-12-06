@@ -1102,27 +1102,39 @@
       spellingSession.key !== sessionKey ||
       spellingSession.complete
     ) {
-      const orderedItems = prepareReviewItems(items, source, "spelling");
-      const groups = [];
-      for (let index = 0; index < orderedItems.length; index += SPELLING_GROUP_SIZE) {
-        groups.push(orderedItems.slice(index, index + SPELLING_GROUP_SIZE));
-      }
+      const restored = restorePracticeSession("spelling", source, sessionKey);
+      const orderedItems = restored
+        ? []
+        : prepareReviewItems(items, source, "spelling", sessionKey);
+      const groups = restored
+        ? restored.groups
+        : chunkReviewItems(orderedItems);
+      const progress = restored?.progress || {
+        groupIndex: 0,
+        queue: groups[0] || [],
+        index: 0,
+        retryRound: 0,
+        nextRetry: new Set(),
+        currentHadError: false,
+        complete: false
+      };
       spellingSession = {
         key: sessionKey,
         source,
         title: options.title || "今日百词拼写",
         eyebrow: options.eyebrow || "DAILY 100 · SPELLING",
         groups,
-        total: orderedItems.length,
-        groupIndex: 0,
-        queue: [...groups[0]],
-        index: 0,
-        retryRound: 0,
-        nextRetry: new Set(),
-        currentHadError: false,
+        total: groups.reduce((sum, group) => sum + group.length, 0),
+        groupIndex: progress.groupIndex,
+        queue: [...progress.queue],
+        index: progress.index,
+        retryRound: progress.retryRound,
+        nextRetry: new Set(progress.nextRetry),
+        currentHadError: progress.currentHadError,
         locked: false,
-        complete: false
+        complete: progress.complete
       };
+      persistPracticeSessionState("spelling", spellingSession);
     }
     const panel = ensureSpellingPanel();
     closeWord();
@@ -1174,6 +1186,7 @@
         session.source === "marked"
           ? "所有标记词、分组和重拼词均已完成，今日复习记录已保存。"
           : "所有分组和重拼词均已完成。";
+      persistPracticeSessionState("spelling", session);
       return;
     }
     const item = currentSpellingItem();
@@ -1182,7 +1195,6 @@
       return;
     }
     session.locked = false;
-    session.currentHadError = false;
     const groupNumber = session.groupIndex + 1;
     const retryText = session.retryRound
       ? ` · 重拼第 ${session.retryRound} 轮`
@@ -1219,6 +1231,7 @@
         }
       }, 180);
     }
+    persistPracticeSessionState("spelling", session);
   }
 
   function checkSpellingAnswer() {
@@ -1237,6 +1250,7 @@
     if (normalize(input.value) !== normalize(item.word)) {
       session.currentHadError = true;
       recordReviewError("spelling", session.source, item.word);
+      persistPracticeSessionState("spelling", session);
       feedback.className = "spelling-practice__feedback is-wrong";
       feedback.innerHTML =
         `拼写错误，正确拼写是：<strong>${escapeHtml(item.word)}</strong>`;
@@ -1247,6 +1261,7 @@
     if (session.currentHadError) session.nextRetry.add(item.word);
     session.locked = true;
     recordReviewCompletion("spelling", session.source, item.word);
+    persistPracticeSessionState("spelling", session);
     input.disabled = true;
     feedback.className = "spelling-practice__feedback is-correct";
     feedback.textContent = "拼写正确。";
@@ -1258,6 +1273,7 @@
     window.clearTimeout(spellingAdvanceTimer);
     spellingAdvanceTimer = window.setTimeout(() => {
       session.index += 1;
+      session.currentHadError = false;
       if (session.index < session.queue.length) {
         renderSpellingQuestion(true);
         return;
@@ -1296,6 +1312,7 @@
       session.index = 0;
       session.retryRound = 0;
       session.nextRetry.clear();
+      session.currentHadError = false;
       renderSpellingQuestion(true);
     }, 900);
   }
@@ -1316,7 +1333,6 @@
           </header>
           <div class="spelling-practice__progress" aria-hidden="true"><i></i></div>
           <div class="meaning-choice-practice__prompt">
-            <span id="meaningChoicePart"></span>
             <div class="meaning-choice-practice__word-row">
               <strong id="meaningChoiceWord"></strong>
               <button class="meaning-choice-practice__audio" type="button"
@@ -1366,28 +1382,40 @@
       meaningChoiceSession.key !== sessionKey ||
       meaningChoiceSession.complete
     ) {
-      const orderedItems = prepareReviewItems(items, source, "meaning");
-      const groups = [];
-      for (let index = 0; index < orderedItems.length; index += SPELLING_GROUP_SIZE) {
-        groups.push(orderedItems.slice(index, index + SPELLING_GROUP_SIZE));
-      }
+      const restored = restorePracticeSession("meaning", source, sessionKey);
+      const orderedItems = restored
+        ? []
+        : prepareReviewItems(items, source, "meaning", sessionKey);
+      const groups = restored
+        ? restored.groups
+        : chunkReviewItems(orderedItems);
+      const progress = restored?.progress || {
+        groupIndex: 0,
+        queue: groups[0] || [],
+        index: 0,
+        retryRound: 0,
+        nextRetry: new Set(),
+        currentHadError: false,
+        complete: false
+      };
       meaningChoiceSession = {
         key: sessionKey,
         source,
         title: options.title || "今日百词看词选中文",
         eyebrow: options.eyebrow || "DAILY 100 · WORD → MEANING",
         groups,
-        total: orderedItems.length,
-        groupIndex: 0,
-        queue: [...groups[0]],
-        index: 0,
-        retryRound: 0,
-        nextRetry: new Set(),
-        currentHadError: false,
+        total: groups.reduce((sum, group) => sum + group.length, 0),
+        groupIndex: progress.groupIndex,
+        queue: [...progress.queue],
+        index: progress.index,
+        retryRound: progress.retryRound,
+        nextRetry: new Set(progress.nextRetry),
+        currentHadError: progress.currentHadError,
         locked: false,
-        complete: false,
+        complete: progress.complete,
         options: []
       };
+      persistPracticeSessionState("meaning", meaningChoiceSession);
     }
     const panel = ensureMeaningChoicePanel();
     closeWord();
@@ -1426,7 +1454,6 @@
       panel.querySelector("#meaningChoiceGroupStatus").textContent =
         `已完成 ${session.total} 个单词`;
       panel.querySelector(".spelling-practice__progress i").style.width = "100%";
-      panel.querySelector("#meaningChoicePart").textContent = "";
       panel.querySelector("#meaningChoiceWord").textContent =
         session.source === "marked"
           ? "今日标记词选义全部完成"
@@ -1436,6 +1463,7 @@
       const feedback = panel.querySelector("#meaningChoiceFeedback");
       feedback.className = "spelling-practice__feedback is-correct";
       feedback.textContent = "所有分组和错词回炉均已完成，今日复习记录已保存。";
+      persistPracticeSessionState("meaning", session);
       return;
     }
     const item = currentMeaningChoiceItem();
@@ -1444,7 +1472,6 @@
       return;
     }
     session.locked = false;
-    session.currentHadError = false;
     session.options = buildMeaningChoiceOptions(item);
     const groupNumber = session.groupIndex + 1;
     const retryText = session.retryRound
@@ -1455,8 +1482,6 @@
       `${session.index + 1} / ${session.queue.length}${retryText}`;
     panel.querySelector(".spelling-practice__progress i").style.width =
       `${session.queue.length ? (session.index / session.queue.length) * 100 : 0}%`;
-    panel.querySelector("#meaningChoicePart").textContent =
-      item.part.map((part) => part).join(" ");
     panel.querySelector("#meaningChoiceWord").textContent = item.word;
     panel.querySelector("[data-meaning-audio]").hidden = false;
     panel.querySelector("#meaningChoiceOptions").innerHTML = session.options
@@ -1464,7 +1489,10 @@
         <button class="meaning-choice-option" type="button"
           data-meaning-option="${index}" aria-pressed="false">
           <span>${String.fromCharCode(65 + index)}</span>
-          <strong>${escapeHtml(option.meaning)}</strong>
+          <strong>
+            <em class="meaning-choice-option__part">${escapeHtml(option.part || "词义")}</em>
+            <span>${escapeHtml(option.meaning)}</span>
+          </strong>
         </button>
       `).join("");
     const feedback = panel.querySelector("#meaningChoiceFeedback");
@@ -1481,6 +1509,7 @@
         playVocabularyAudio(expected, "word");
       }
     }, 180);
+    persistPracticeSessionState("meaning", session);
   }
 
   function chooseMeaningOption(index) {
@@ -1500,12 +1529,16 @@
     if (!option.correct) {
       session.currentHadError = true;
       recordReviewError("meaning", session.source, item.word);
+      persistPracticeSessionState("meaning", session);
       button.classList.add("is-wrong");
       button.disabled = true;
       button.setAttribute("aria-pressed", "true");
       button.querySelector("strong").innerHTML = `
         <b class="meaning-choice-option__word">${escapeHtml(option.word)}</b>
-        <span class="meaning-choice-option__meaning">${escapeHtml(option.meaning)}</span>
+        <span class="meaning-choice-option__meaning">
+          <em class="meaning-choice-option__part">${escapeHtml(option.part || "词义")}</em>
+          ${escapeHtml(option.meaning)}
+        </span>
       `;
       feedback.className = "spelling-practice__feedback is-wrong";
       feedback.textContent =
@@ -1528,6 +1561,7 @@
       persistMarkedReview();
       renderMarkedWords();
     }
+    persistPracticeSessionState("meaning", session);
     window.clearTimeout(meaningChoiceAdvanceTimer);
     void playback.then(() => {
       if (
@@ -1539,6 +1573,7 @@
       }
       meaningChoiceAdvanceTimer = window.setTimeout(() => {
         session.index += 1;
+        session.currentHadError = false;
         if (session.index < session.queue.length) {
           renderMeaningChoiceQuestion();
           return;
@@ -1578,6 +1613,7 @@
       session.index = 0;
       session.retryRound = 0;
       session.nextRetry.clear();
+      session.currentHadError = false;
       renderMeaningChoiceQuestion();
     }, 900);
   }
@@ -1586,6 +1622,7 @@
     const choices = [{
       word: item.word,
       meaning: item.meaning,
+      part: item.part.map((part) => part).join(" "),
       correct: true
     }];
     const usedMeanings = new Set([meaningChoiceKey(item.meaning)]);
@@ -1596,7 +1633,12 @@
       const key = meaningChoiceKey(meaning);
       if (!key || usedMeanings.has(key)) return;
       usedMeanings.add(key);
-      choices.push({ word: candidate.word, meaning, correct: false });
+      choices.push({
+        word: candidate.word,
+        meaning,
+        part: candidate.part.map((part) => part).join(" "),
+        correct: false
+      });
     };
 
     const candidateMap = new Map();
@@ -1721,7 +1763,7 @@
       .replace(/[\s，。；、,.!！?？:：;；()（）]/g, "");
   }
 
-  function prepareReviewItems(items, source, mode) {
+  function prepareReviewItems(items, source, mode, sessionKey) {
     const baseItems = uniqueReviewItems(items);
     const storageKey = `${mode}:${source}`;
     const previous = reviewHistory.sessions[storageKey];
@@ -1766,6 +1808,7 @@
     const ordered = uniqueReviewItems([...priorityItems, ...rotatedBase])
       .slice(0, targetSize);
     reviewHistory.sessions[storageKey] = {
+      key: sessionKey,
       mode,
       source,
       startedAt: new Date().toISOString(),
@@ -1777,6 +1820,133 @@
     reviewHistory.sequence += 1;
     persistReviewHistory();
     return ordered;
+  }
+
+  function chunkReviewItems(items) {
+    const groups = [];
+    for (let index = 0; index < items.length; index += SPELLING_GROUP_SIZE) {
+      groups.push(items.slice(index, index + SPELLING_GROUP_SIZE));
+    }
+    return groups;
+  }
+
+  function restorePracticeSession(mode, source, sessionKey) {
+    const saved = reviewHistory.sessions[`${mode}:${source}`];
+    if (
+      !saved ||
+      saved.key !== sessionKey ||
+      saved.complete ||
+      !Array.isArray(saved.groups)
+    ) {
+      return null;
+    }
+    const groups = saved.groups
+      .map((group) =>
+        (Array.isArray(group) ? group : [])
+          .filter(
+            (word) =>
+              wordMap.has(word) &&
+              (source !== "marked" || markedWords.has(word))
+          )
+          .map((word) => wordMap.get(word))
+      )
+      .filter((group) => group.length);
+    if (!groups.length) return null;
+    const completed = new Set(
+      Array.isArray(saved.completed) ? saved.completed : []
+    );
+    let groupIndex = Math.min(
+      Math.max(Number(saved.progress?.groupIndex) || 0, 0),
+      groups.length - 1
+    );
+    let queue = (Array.isArray(saved.progress?.queue)
+      ? saved.progress.queue
+      : saved.groups[groupIndex]
+    )
+      .filter((word) => wordMap.has(word))
+      .map((word) => wordMap.get(word));
+    if (!queue.length) queue = [...groups[groupIndex]];
+    let retryRound = Math.max(Number(saved.progress?.retryRound) || 0, 0);
+    let nextRetry = new Set(
+      (Array.isArray(saved.progress?.nextRetry)
+        ? saved.progress.nextRetry
+        : []
+      ).filter((word) => wordMap.has(word)).map((word) => wordMap.get(word))
+    );
+    let index = Math.min(
+      Math.max(Number(saved.progress?.index) || 0, 0),
+      queue.length
+    );
+    while (
+      retryRound === 0 &&
+      index < queue.length &&
+      completed.has(queue[index].word)
+    ) {
+      index += 1;
+    }
+    if (index >= queue.length) {
+      if (nextRetry.size) {
+        queue = [...nextRetry];
+        nextRetry = new Set();
+        retryRound += 1;
+        index = 0;
+      } else if (groupIndex + 1 < groups.length) {
+        groupIndex += 1;
+        queue = [...groups[groupIndex]];
+        retryRound = 0;
+        index = 0;
+      } else {
+        return null;
+      }
+    }
+    const currentWord = queue[index]?.word;
+    const hasCurrentTracker =
+      Object.prototype.hasOwnProperty.call(saved.progress || {}, "currentWord");
+    const currentHadError = currentWord
+      ? hasCurrentTracker
+        ? saved.progress.currentWord === currentWord &&
+          Boolean(saved.progress.currentHadError)
+        : Boolean(saved.errors?.[currentWord])
+      : false;
+    return {
+      groups,
+      progress: {
+        groupIndex,
+        queue,
+        index,
+        retryRound,
+        nextRetry,
+        currentHadError,
+        complete: false
+      }
+    };
+  }
+
+  function persistPracticeSessionState(mode, session) {
+    if (!session) return;
+    const state = reviewHistory.sessions[`${mode}:${session.source}`];
+    if (!state) return;
+    state.key = session.key;
+    state.groups = session.groups.map((group) =>
+      group.map((item) => item.word)
+    );
+    state.order = session.groups.flatMap((group) =>
+      group.map((item) => item.word)
+    );
+    state.progress = {
+      groupIndex: session.groupIndex,
+      queue: session.queue.map((item) => item.word),
+      index: session.index,
+      retryRound: session.retryRound,
+      nextRetry: [...session.nextRetry].map((item) =>
+        typeof item === "string" ? item : item.word
+      ),
+      currentWord: session.queue[session.index]?.word || "",
+      currentHadError: Boolean(session.currentHadError),
+      complete: Boolean(session.complete)
+    };
+    state.complete = Boolean(session.complete);
+    persistReviewHistory();
   }
 
   function uniqueReviewItems(items) {
@@ -2789,11 +2959,11 @@
     );
     const words = [...pendingWords, ...reviewedWords];
     if (!words.length) return;
-    const signature = words.map((item) => item.word).join("|");
+    const stableSignature = allWords.map((item) => item.word).join("|");
     const options = {
       items: words,
       source: "marked",
-      key: `marked:${dateKey}:${hashText(signature)}:${startIndex}`,
+      key: `marked:${dateKey}:${hashText(stableSignature)}:${mode}`,
       eyebrow: `MARKED WORDS · ${dateKey}`
     };
     if (mode === "meaning") {
@@ -3805,7 +3975,10 @@
       };
       vocabularyAudioFinish = finish;
       timeout = window.setTimeout(finish, 15000);
-      if (kind === "word" && item.isRelatedOnly) {
+      if (
+        kind === "word" &&
+        (item.isRelatedOnly || item.isCore === false)
+      ) {
         startFallbackSpeech();
         return;
       }
