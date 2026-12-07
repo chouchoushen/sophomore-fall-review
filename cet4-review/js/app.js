@@ -4022,6 +4022,19 @@
         utterance.onerror = finish;
         window.speechSynthesis.speak(utterance);
       };
+      let dictionaryStarted = false;
+      const startDictionaryAudio = () => {
+        if (settled || dictionaryStarted || kind !== "word") {
+          startFallbackSpeech();
+          return;
+        }
+        dictionaryStarted = true;
+        const audio = new Audio(americanWordAudioUrl(item.word));
+        vocabularyAudio = audio;
+        audio.onended = finish;
+        audio.onerror = startFallbackSpeech;
+        audio.play().catch(startFallbackSpeech);
+      };
       vocabularyAudioFinish = finish;
       timeout = window.setTimeout(finish, 15000);
       const fileName = item.word.replace(/[^a-z0-9_-]/gi, "_");
@@ -4034,7 +4047,9 @@
       const audio = new Audio(source);
       vocabularyAudio = audio;
       audio.onended = finish;
-      audio.onerror = startFallbackSpeech;
+      audio.onerror = item.isRelatedOnly
+        ? startFallbackSpeech
+        : startDictionaryAudio;
       if (kind === "example") audio.playbackRate = 0.94;
       audio.play().catch(startFallbackSpeech);
     });
