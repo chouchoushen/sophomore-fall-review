@@ -4,7 +4,9 @@
   const DATA = window.CET4_DATA;
   const EXAMS = window.CET4_EXAMS || [];
   const AUDIO_TIMINGS = window.CET4_AUDIO_TIMINGS || {};
-  const AUDIO_CACHE_VERSION = "20261113-natural-examples";
+  const AUDIO_CACHE_VERSION = "20261207-american-word-audio";
+  const AMERICAN_DICTIONARY_AUDIO_BASE =
+    "https://dict.youdao.com/dictvoice?type=2&audio=";
   const EXTRA_VOCABULARY = window.CET4_EXTRA_VOCABULARY || [];
   const WORD_BANK = window.CET4_WORD_BANK || [];
   const EXAMPLE_OVERRIDES = window.CET4_EXAMPLE_OVERRIDES || {};
@@ -93,6 +95,18 @@
       typeof storedReviewHistory.wrongCounts === "object"
         ? storedReviewHistory.wrongCounts
         : {},
+    wrongCountsByMode: {
+      spelling:
+        storedReviewHistory?.wrongCountsByMode?.spelling &&
+        typeof storedReviewHistory.wrongCountsByMode.spelling === "object"
+          ? storedReviewHistory.wrongCountsByMode.spelling
+          : {},
+      meaning:
+        storedReviewHistory?.wrongCountsByMode?.meaning &&
+        typeof storedReviewHistory.wrongCountsByMode.meaning === "object"
+          ? storedReviewHistory.wrongCountsByMode.meaning
+          : {}
+    },
     sessions:
       storedReviewHistory?.sessions &&
       typeof storedReviewHistory.sessions === "object"
@@ -1131,6 +1145,7 @@
         retryRound: progress.retryRound,
         nextRetry: new Set(progress.nextRetry),
         currentHadError: progress.currentHadError,
+        resumed: Boolean(restored),
         locked: false,
         complete: progress.complete
       };
@@ -1148,6 +1163,7 @@
   function closeSpellingPractice() {
     const panel = document.getElementById("spellingPractice");
     if (!panel) return;
+    persistPracticeSessionState("spelling", spellingSession);
     window.clearTimeout(spellingAdvanceTimer);
     window.clearTimeout(spellingSpeechTimer);
     spellingAdvanceTimer = 0;
@@ -1201,7 +1217,8 @@
       : "";
     panel.querySelector("#spellingGroupStatus").textContent =
       `第 ${groupNumber} / ${session.groups.length} 组 · ` +
-      `${session.index + 1} / ${session.queue.length}${retryText}`;
+      `${session.index + 1} / ${session.queue.length}${retryText}` +
+      (session.resumed ? " · 已接着上次" : "");
     panel.querySelector(".spelling-practice__progress i").style.width =
       `${session.queue.length ? (session.index / session.queue.length) * 100 : 0}%`;
     panel.querySelector("#spellingPart").textContent =
@@ -1411,6 +1428,7 @@
         retryRound: progress.retryRound,
         nextRetry: new Set(progress.nextRetry),
         currentHadError: progress.currentHadError,
+        resumed: Boolean(restored),
         locked: false,
         complete: progress.complete,
         options: []
@@ -1429,6 +1447,7 @@
   function closeMeaningChoicePractice() {
     const panel = document.getElementById("meaningChoicePractice");
     if (!panel) return;
+    persistPracticeSessionState("meaning", meaningChoiceSession);
     window.clearTimeout(meaningChoiceAdvanceTimer);
     window.clearTimeout(meaningChoiceSpeechTimer);
     meaningChoiceAdvanceTimer = 0;
@@ -1479,7 +1498,8 @@
       : "";
     panel.querySelector("#meaningChoiceGroupStatus").textContent =
       `第 ${groupNumber} / ${session.groups.length} 组 · ` +
-      `${session.index + 1} / ${session.queue.length}${retryText}`;
+      `${session.index + 1} / ${session.queue.length}${retryText}` +
+      (session.resumed ? " · 已接着上次" : "");
     panel.querySelector(".spelling-practice__progress i").style.width =
       `${session.queue.length ? (session.index / session.queue.length) * 100 : 0}%`;
     panel.querySelector("#meaningChoiceWord").textContent = item.word;
@@ -1782,8 +1802,17 @@
       30,
       Math.max(8, Math.ceil(baseItems.length * 0.25))
     );
-    const frequentMistakes = Object.entries(reviewHistory.wrongCounts)
-      .map(([word, count]) => ({ word, count: Number(count) || 0 }))
+    const modeWrongCounts = reviewHistory.wrongCountsByMode?.[mode] || {};
+    const mistakeWords = new Set([
+      ...Object.keys(modeWrongCounts),
+      ...Object.keys(reviewHistory.wrongCounts)
+    ]);
+    const frequentMistakes = [...mistakeWords]
+      .map((word) => {
+        const modeCount = Number(modeWrongCounts[word]) || 0;
+        const globalCount = Number(reviewHistory.wrongCounts[word]) || 0;
+        return { word, count: modeCount * 10 + globalCount };
+      })
       .filter(
         ({ word, count }) =>
           count > 0 &&
@@ -1978,6 +2007,9 @@
     if (!wordMap.has(word)) return;
     const count = Number(reviewHistory.wrongCounts[word]) || 0;
     reviewHistory.wrongCounts[word] = count + 1;
+    const modeCounts = reviewHistory.wrongCountsByMode[mode] || {};
+    modeCounts[word] = (Number(modeCounts[word]) || 0) + 1;
+    reviewHistory.wrongCountsByMode[mode] = modeCounts;
     const state = reviewHistory.sessions[`${mode}:${source}`];
     if (state) {
       state.errors = state.errors || {};
@@ -1999,6 +2031,11 @@
 
   function persistReviewHistory() {
     localStorage.setItem(REVIEW_HISTORY_KEY, JSON.stringify(reviewHistory));
+  }
+
+  function persistActivePracticeSessions() {
+    persistPracticeSessionState("spelling", spellingSession);
+    persistPracticeSessionState("meaning", meaningChoiceSession);
   }
 
   function isMorphologicalRelative(item, candidateWord) {
@@ -3864,9 +3901,15 @@
       capture: true
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) stopSpeaking();
+      if (document.hidden) {
+        persistActivePracticeSessions();
+        stopSpeaking();
+      }
     });
-    window.addEventListener("pagehide", stopSpeaking);
+    window.addEventListener("pagehide", () => {
+      persistActivePracticeSessions();
+      stopSpeaking();
+    });
   }
 
   function preferredEnglishVoice() {
@@ -3938,6 +3981,12 @@
     void playVocabularyAudioWithCompletion(wordKey, kind);
   }
 
+  function americanWordAudioUrl(word) {
+    return `${AMERICAN_DICTIONARY_AUDIO_BASE}${encodeURIComponent(
+      String(word || "").trim()
+    )}`;
+  }
+
   function playVocabularyAudioWithCompletion(wordKey, kind) {
     const item = wordMap.get(wordKey);
     if (!item) return Promise.resolve();
@@ -3975,17 +4024,12 @@
       };
       vocabularyAudioFinish = finish;
       timeout = window.setTimeout(finish, 15000);
-      if (
-        kind === "word" &&
-        (item.isRelatedOnly || item.isCore === false)
-      ) {
-        startFallbackSpeech();
-        return;
-      }
       const fileName = item.word.replace(/[^a-z0-9_-]/gi, "_");
       const source =
         kind === "word"
-          ? `./audio/words/${fileName}.mp3?v=${AUDIO_CACHE_VERSION}`
+          ? item.isRelatedOnly
+            ? americanWordAudioUrl(item.word)
+            : `./audio/words/${fileName}.mp3?v=${AUDIO_CACHE_VERSION}`
           : `./audio/examples/${fileName}.mp3?v=${AUDIO_CACHE_VERSION}`;
       const audio = new Audio(source);
       vocabularyAudio = audio;
@@ -4003,7 +4047,14 @@
       playVocabularyAudio(item.word, "word");
       return;
     }
-    speak(display || wordKey, 0.82);
+    stopVocabularyAudio();
+    const audio = new Audio(americanWordAudioUrl(display || wordKey));
+    vocabularyAudio = audio;
+    audio.onerror = () => {
+      vocabularyAudio = null;
+      speak(display || wordKey, 0.82);
+    };
+    audio.play().catch(audio.onerror);
   }
 
   function partLabel(pos) {
