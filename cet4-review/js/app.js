@@ -13,6 +13,7 @@
   const RELATION_OVERRIDES = window.CET4_RELATION_OVERRIDES || {};
   const MEMORY_DATA = window.CET4_MEMORY_DATA || {};
   const WORD_LEXICON = window.CET4_WORD_LEXICON || {};
+  const COMMON_SENSE_OVERRIDES = window.CET4_COMMON_SENSES || {};
   if (!DATA) throw new Error("CET-4 content data was not loaded.");
 
   DATA.vocabulary.push(...EXTRA_VOCABULARY);
@@ -65,6 +66,11 @@
     if (!item.similar?.length && RELATION_OVERRIDES[item.word]?.similar?.length) {
       item.similar = RELATION_OVERRIDES[item.word].similar;
     }
+    item.meaning = mergeMeanings(
+      COMMON_SENSE_OVERRIDES[item.word],
+      WORD_LEXICON[item.word],
+      item.meaning
+    );
   });
 
   const WORD_KEY = "cet4-review.mastered.v1";
@@ -328,9 +334,12 @@
         ? parent.part
         : [lexiconPart ? `${lexiconPart.toLowerCase()}.` : parent.relationPart || parent.part?.[0] || "n."];
       const kindLabel = [...record.kinds].join("、");
-      const meaning = lexiconText
-        ? compactMeaning(lexiconText.replace(/^(n|v|adj|adv|prep|conj|pron|num|art|int)\.\s*/i, ""))
-        : `${kindLabel}：与 ${parents.slice(0, 3).map((item) => item.word).join("、")} 相关`;
+      const commonMeaning = COMMON_SENSE_OVERRIDES[record.word];
+      const meaning = commonMeaning
+        ? mergeMeanings(commonMeaning, lexiconText)
+        : lexiconText
+          ? compactMeaning(lexiconText)
+          : `${kindLabel}：与 ${parents.slice(0, 3).map((item) => item.word).join("、")} 相关`;
       const relatedItem = {
         word: record.word,
         ipa: "",
@@ -555,8 +564,12 @@
   }
 
   function compactMeaning(value) {
+    const normalized = String(value || "").replace(
+      /\b(?:n|v|vt|vi|adj|adv|prep|conj|pron|num|art|int)\.\s*/gi,
+      ""
+    );
     const seen = new Set();
-    return String(value)
+    return normalized
       .split(/[；;]/)
       .flatMap((part) => part.split(/[，,]/))
       .map((part) => part.trim())
@@ -566,6 +579,10 @@
         return true;
       })
       .join("；");
+  }
+
+  function mergeMeanings(...values) {
+    return compactMeaning(values.filter(Boolean).join("；"));
   }
 
   const ROOT_GLOSSARY_GROUPS = [
