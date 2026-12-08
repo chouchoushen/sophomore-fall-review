@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="普通物理学互动复习站：静电场、导体与电介质、电容与电场能量、恒定磁场。">
-  <title>普通物理学 · 静电场知识主线</title>
+  <meta name="description" content="普通物理学互动复习站：静电场、导体与电介质、电容与电场能量、恒定磁场、电磁感应与电磁波。">
+  <title>普通物理学 · 电磁场主线</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./vendor/katex/katex.min.css">
   <link rel="stylesheet" href="./css/styles.css?v=20261104-examples">
@@ -18,10 +18,10 @@
         <p class="eyebrow">GENERAL PHYSICS · ELECTRICITY &amp; MAGNETISM</p>
         <h1>普通物理学<span>电磁场主线</span></h1>
         <p class="hero__lead">
-          从静电场、介质与电容延伸到恒定磁场：用电流元建立磁场，用安培环路利用对称性，再处理洛伦兹力、安培力和磁介质。
+          从静电场、介质与电容延伸到恒定磁场，再进入电磁感应、自感互感、磁场能量、位移电流与电磁波。
         </p>
         <div class="hero__stats" aria-label="站点统计">
-          <span><strong>4</strong> 个章节</span>
+          <span><strong>5</strong> 个章节</span>
           <span><strong id="totalKnowledge">0</strong> 个知识点</span>
           <span><strong id="totalFigures">0</strong> 张例题图示</span>
           <span><strong id="totalQuizQuestions">0</strong> 道自测</span>
@@ -136,8 +136,8 @@
         </div>
 
         <nav class="rail__actions" aria-label="冲刺入口">
-          <a href="#assessment">通关自测 <span>26 题</span></a>
-          <a href="#formulaSheet">公式速查 <span>23 组</span></a>
+          <a href="#assessment">通关自测 <span>34 题</span></a>
+          <a href="#formulaSheet">公式速查 <span>39 组</span></a>
           <a href="#examWorkflow">解题流程 <span>4 步</span></a>
         </nav>
       </div>
@@ -146,7 +146,7 @@
     <main id="courseContent" class="main">
       <section class="assessment" id="assessment" aria-labelledby="assessmentTitle">
         <div class="assessment__intro">
-          <p class="eyebrow">CHECKPOINT · 26 QUESTIONS</p>
+          <p class="eyebrow">CHECKPOINT · 34 QUESTIONS</p>
           <h2 id="assessmentTitle">用题目暴露“场、势、能”混淆</h2>
           <p>
             每道题提交后立即显示解析。全部完成后会按章节给出正确率，并保留本次作答记录。
@@ -168,7 +168,7 @@
           </div>
           <div class="quiz-dashboard" aria-live="polite">
             <div class="quiz-dashboard__status">
-              <strong id="quizProgressText">已答 0 / 26</strong>
+              <strong id="quizProgressText">已答 0 / 34</strong>
               <span id="quizScoreText">答对 0 题</span>
             </div>
             <div class="quiz-dashboard__track" aria-hidden="true">
@@ -342,6 +342,86 @@
                 <td>$\vec H=\dfrac{\vec B}{\mu_0}-\vec M,\quad\vec B=\mu\vec H$</td>
                 <td>$\oint\vec H\cdot\mathrm d\vec l=\sum I_{\rm free,in}$；线性介质才可直接用 $\mu$。</td>
               </tr>
+              <tr>
+                <td>法拉第定律</td>
+                <td>$\varepsilon=-N\dfrac{\mathrm d\Phi}{\mathrm dt}$</td>
+                <td>磁通变化率决定电动势大小，负号表示反抗磁通变化。</td>
+              </tr>
+              <tr>
+                <td>动生电动势</td>
+                <td>$\varepsilon=\displaystyle\int_L(\vec v\times\vec B)\cdot\mathrm d\vec l$</td>
+                <td>先统一积分方向，再由 $\vec v\times\vec B$ 判断正电荷所受非静电力。</td>
+              </tr>
+              <tr>
+                <td>直杆平动</td>
+                <td>$\varepsilon=Blv$</td>
+                <td>只适用于杆、速度和磁场互相垂直的直杆模型。</td>
+              </tr>
+              <tr>
+                <td>感生电场</td>
+                <td>$\oint_L\vec E\cdot\mathrm d\vec l=-\displaystyle\int_S\dfrac{\partial\vec B}{\partial t}\cdot\mathrm d\vec S$</td>
+                <td>变化磁场激发涡旋电场；该电场不能用单值静电势描述。</td>
+              </tr>
+              <tr>
+                <td>自感系数</td>
+                <td>$L=\dfrac{N\Phi}{I}$</td>
+                <td>由几何形状、匝数、位置和介质决定，单位亨利。</td>
+              </tr>
+              <tr>
+                <td>自感电动势</td>
+                <td>$\varepsilon_L=-L\dfrac{\mathrm dI}{\mathrm dt}$</td>
+                <td>$L$ 为常数时适用；负号表示反抗电流变化。</td>
+              </tr>
+              <tr>
+                <td>螺线管自感</td>
+                <td>$L=\mu\dfrac{N^2S}{l}=\mu n^2V$</td>
+                <td>忽略端部效应；$n=N/l$ 为单位长度匝数，$V=Sl$。</td>
+              </tr>
+              <tr>
+                <td>互感电动势</td>
+                <td>$\varepsilon_{21}=-M\dfrac{\mathrm dI_1}{\mathrm dt}$</td>
+                <td>线性介质中 $M_{12}=M_{21}=M$；方向还取决于线圈绕向。</td>
+              </tr>
+              <tr>
+                <td>电感磁能</td>
+                <td>$W_m=\dfrac12LI^2$</td>
+                <td>适用于线性电感；电流增大时能量储存在磁场中。</td>
+              </tr>
+              <tr>
+                <td>磁能密度</td>
+                <td>$w_m=\dfrac{B^2}{2\mu}=\dfrac12BH$</td>
+                <td>线性介质适用；非均匀场需对体积积分。</td>
+              </tr>
+              <tr>
+                <td>位移电流</td>
+                <td>$I_d=\dfrac{\mathrm d\Phi_D}{\mathrm dt},\quad\vec j_d=\dfrac{\partial\vec D}{\partial t}$</td>
+                <td>变化电场等效为磁场源，但不代表自由电荷沿介质迁移。</td>
+              </tr>
+              <tr>
+                <td>麦克斯韦电场方程</td>
+                <td>$\oint_S\vec D\cdot\mathrm d\vec S=q_{\rm free},\quad\oint_L\vec E\cdot\mathrm d\vec l=-\displaystyle\int_S\dfrac{\partial\vec B}{\partial t}\cdot\mathrm d\vec S$</td>
+                <td>分别描述自由电荷产生电位移通量和变化磁场激发涡旋电场。</td>
+              </tr>
+              <tr>
+                <td>麦克斯韦磁场方程</td>
+                <td>$\oint_S\vec B\cdot\mathrm d\vec S=0,\quad\oint_L\vec H\cdot\mathrm d\vec l=\displaystyle\int_S\left(\vec j_c+\dfrac{\partial\vec D}{\partial t}\right)\cdot\mathrm d\vec S$</td>
+                <td>磁感线闭合；传导电流和位移电流共同激发磁场。</td>
+              </tr>
+              <tr>
+                <td>理想 LC 振荡</td>
+                <td>$\omega_0=\dfrac1{\sqrt{LC}},\quad T=2\pi\sqrt{LC}$</td>
+                <td>忽略电阻和辐射损耗；电场能与磁场能周期交换。</td>
+              </tr>
+              <tr>
+                <td>平面电磁波</td>
+                <td>$c=\dfrac1{\sqrt{\mu_0\varepsilon_0}},\quad E=cB$</td>
+                <td>$\vec E\perp\vec B\perp\vec k$，传播方向由 $\vec E\times\vec B$ 决定。</td>
+              </tr>
+              <tr>
+                <td>电磁波强度</td>
+                <td>$\vec S=\vec E\times\vec H,\quad \bar S=\dfrac12E_0H_0$</td>
+                <td>$\vec S$ 为坡印廷能流密度；平均值针对真空中的简谐平面波。</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -351,7 +431,7 @@
         <div class="section-heading">
           <div>
             <p class="eyebrow">ANSWER PROTOCOL</p>
-            <h2 id="examWorkflowTitle">五类题的落笔顺序</h2>
+            <h2 id="examWorkflowTitle">六类题的落笔顺序</h2>
           </div>
           <p>把“电荷分布—对称性—场/势—边界条件”写完整，通常比只写最终公式更稳。</p>
         </div>
@@ -407,6 +487,17 @@
               <li>用无限长、圆心 $x=0$、远处 $x\gg R$ 和特殊角度检查公式。</li>
             </ol>
           </article>
+          <article>
+            <span>06 · 电磁感应</span>
+            <h3>先判磁通变化，再定电动势方向</h3>
+            <ol>
+              <li>画出回路正法线与绕行方向，计算磁通 $\Phi$ 及其变化率。</li>
+              <li>动生题先作 $\vec v\times\vec B$；感生题先看 $\partial\vec B/\partial t$。</li>
+              <li>用楞次定律判断感应电流方向，再写 $I=\varepsilon/R$ 和安培力。</li>
+              <li>自感、互感题先明确磁链正方向，再代入 $\varepsilon=-L\mathrm dI/\mathrm dt$ 或 $-M\mathrm dI/\mathrm dt$。</li>
+              <li>涉及能量时核对机械功、焦耳热与 $\frac12LI^2$ 是否守恒一致。</li>
+            </ol>
+          </article>
         </div>
       </section>
 
@@ -428,20 +519,22 @@
   </div>
 
   <footer class="footer">
-    <p>普通物理学互动复习站 · 静电场、导体与电介质、电容与电场能量、恒定磁场</p>
-    <p>知识卡 · 26 题通关自测 · 公式速查 · 解题流程 · 图文例题</p>
+    <p>普通物理学互动复习站 · 静电场、电介质与电容、恒定磁场、电磁感应与电磁波</p>
+    <p>知识卡 · 34 题通关自测 · 公式速查 · 解题流程 · 图文例题</p>
   </footer>
 
   <script defer src="./vendor/katex/katex.min.js"></script>
   <script defer src="./vendor/katex/contrib/auto-render.min.js"></script>
   <script defer src="../weekly-quiz.js?v=20261103-weekly"></script>
-  <script defer src="./js/course-data.js?v=20261104-examples"></script>
-  <script defer src="./js/magnetism-data.js?v=20261111-steady-magnetic-field"></script>
-  <script defer src="./js/quiz-data.js?v=20261103-weekly"></script>
-  <script defer src="./js/quiz-magnetism-data.js?v=20261111-steady-magnetic-field"></script>
-  <script defer src="./js/weekly-variants.js?v=20261111-magnetism"></script>
-  <script defer src="./js/app.js?v=20261111-steady-magnetic-field"></script>
-  <script defer src="./js/practice.js?v=20261111-magnetism-fixed"></script>
+  <script defer src="./js/course-data.js?v=20261208-electromagnetic-induction"></script>
+  <script defer src="./js/magnetism-data.js?v=20261208-electromagnetic-induction"></script>
+  <script defer src="./js/electromagnetic-induction-data.js?v=20261208-electromagnetic-induction"></script>
+  <script defer src="./js/quiz-data.js?v=20261208-electromagnetic-induction"></script>
+  <script defer src="./js/quiz-magnetism-data.js?v=20261208-electromagnetic-induction"></script>
+  <script defer src="./js/quiz-electromagnetic-induction-data.js?v=20261208-electromagnetic-induction"></script>
+  <script defer src="./js/weekly-variants.js?v=20261208-electromagnetic-induction"></script>
+  <script defer src="./js/app.js?v=20261208-electromagnetic-induction"></script>
+  <script defer src="./js/practice.js?v=20261208-electromagnetic-induction"></script>
   <script defer src="../knowledge-annotations.js?v=20261106-annotations-sync2"></script>
   <script defer src="../portal-back.js?v=20261106"></script>
 </body>

@@ -34,7 +34,7 @@
       id: "physics",
       name: "普通物理学",
       href: "./general-physics-review/",
-      total: 99,
+      total: 126,
       key: "general-physics-review.mastered.v1"
     },
     {

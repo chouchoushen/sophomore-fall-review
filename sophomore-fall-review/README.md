@@ -7,7 +7,7 @@
 | 概率论 | `../probability-review/` | 事件、随机变量与多维分布 |
 | 模拟电子技术 | `../analog-electronics-review/` | 器件、放大电路、频率响应与功率放大 |
 | 数字电子技术 | `../digital-electronics-review/` | 逻辑代数与组合逻辑 |
-| 普通物理学 | `../general-physics-review/` | 静电场、电介质与电容 |
+| 普通物理学 | `../general-physics-review/` | 静电场、恒定磁场、电磁感应与电磁波 |
 | 数学物理方法 | `../math-physics-methods-review/` | 复变函数、留数与数学物理方程 |
 | 英语四级 | `../cet4-review/` | 每日文章、高频词汇与四年题库 |
 | 习概 | `../xi-general-review/` | 导论：时代背景、理论根据、科学体系、历史地位与根本保证 |
