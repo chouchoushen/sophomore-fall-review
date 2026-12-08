@@ -11,6 +11,9 @@
   if (window.ANALOG_INTEGRATED_OPAMP_CHAPTER) {
     COURSE.chapters.push(window.ANALOG_INTEGRATED_OPAMP_CHAPTER);
   }
+  if (window.ANALOG_SIGNAL_OPERATION_CHAPTER) {
+    COURSE.chapters.push(window.ANALOG_SIGNAL_OPERATION_CHAPTER);
+  }
 
   const TYPE_META = {
     definition: { label: "概念", filter: "概念与器件" },

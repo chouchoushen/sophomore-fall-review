@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="模拟电子技术互动复习站：半导体器件、放大电路、频率响应、功率放大与集成运算放大电路。">
+  <meta name="description" content="模拟电子技术互动复习站：半导体器件、放大电路、频率响应、功率放大、集成运放与模拟信号运算电路。">
   <title>模拟电子技术知识主线</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./vendor/katex/katex.min.css">
@@ -18,10 +18,10 @@
         <p class="eyebrow">ANALOG ELECTRONICS · 2026</p>
         <h1>模拟电子技术<span>知识主线</span></h1>
         <p class="hero__lead">
-          从器件与等效模型走到频率响应，再进入功率放大与集成运放：结合 26 张课件掌握电流源、差分输入、长尾/恒流源式电路、技术指标和理想运放模型。
+          从器件与等效模型走到频率响应、功率放大和集成运放，再进入比例、求和、积分、微分与数据放大等模拟信号运算电路。
         </p>
         <div class="hero__stats" aria-label="站点统计">
-          <span><strong>5</strong> 个章节</span>
+          <span><strong>6</strong> 个章节</span>
           <span><strong id="totalKnowledge">0</strong> 个知识点</span>
           <span><strong id="totalFigures">0</strong> 张笔记图</span>
           <span><strong id="totalQuizQuestions">0</strong> 道自测</span>
@@ -114,9 +114,9 @@
         </div>
 
         <nav class="rail__actions" aria-label="冲刺入口">
-          <a href="#assessment">通关自测 <span>40 题</span></a>
-          <a href="#formulaSheet">公式速查 <span>30 组</span></a>
-          <a href="#examWorkflow">解题流程 <span>6 步</span></a>
+          <a href="#assessment">通关自测 <span>48 题</span></a>
+          <a href="#formulaSheet">公式速查 <span>40 组</span></a>
+          <a href="#examWorkflow">解题流程 <span>7 步</span></a>
         </nav>
       </div>
     </aside>
@@ -124,7 +124,7 @@
     <main id="courseContent" class="main">
       <section class="assessment" id="assessment" aria-labelledby="assessmentTitle">
         <div class="assessment__intro">
-          <p class="eyebrow">CHECKPOINT · 40 QUESTIONS</p>
+          <p class="eyebrow">CHECKPOINT · 48 QUESTIONS</p>
           <h2 id="assessmentTitle">先做题，再决定回看哪一章</h2>
           <p>
             每道题提交后立即显示解析。全部完成后会按章节给出正确率，并保留本次作答记录。
@@ -146,7 +146,7 @@
           </div>
           <div class="quiz-dashboard" aria-live="polite">
             <div class="quiz-dashboard__status">
-              <strong id="quizProgressText">已答 0 / 40</strong>
+              <strong id="quizProgressText">已答 0 / 48</strong>
               <span id="quizScoreText">答对 0 题</span>
             </div>
             <div class="quiz-dashboard__track" aria-hidden="true">
@@ -353,6 +353,56 @@
                 <td>$BW_G:\ 20\lg|A_{od}|=0\,\mathrm{dB},\quad S_R=\left.\dfrac{\mathrm du_o}{\mathrm dt}\right|_{\max}$</td>
                 <td>$BW_G$ 与 $-3\,\mathrm{dB}$ 开环带宽 $f_H$ 不同；$S_R$ 单位 V/μs。</td>
               </tr>
+              <tr>
+                <td>虚短与虚断</td>
+                <td>$u_+\approx u_-,\quad i_+\approx i_-\approx0$</td>
+                <td>深度负反馈线性区；输出饱和后虚短失效。</td>
+              </tr>
+              <tr>
+                <td>反相比例</td>
+                <td>$A_{uf}=-\dfrac{R_F}{R_1}$</td>
+                <td>反相端虚地；平衡电阻 $R_2=R_1\parallel R_F$。</td>
+              </tr>
+              <tr>
+                <td>同相比例</td>
+                <td>$A_{uf}=1+\dfrac{R_F}{R_1}$</td>
+                <td>输入电阻高，输出与输入同相，增益不小于 1。</td>
+              </tr>
+              <tr>
+                <td>差分比例</td>
+                <td>$A_{uf}=-\dfrac{R_F}{R_1}$</td>
+                <td>需 $R_1=R_1'$、$R_F=R_F'$；有虚短但不虚地。</td>
+              </tr>
+              <tr>
+                <td>反相求和</td>
+                <td>$u_o=-\displaystyle\sum_k\dfrac{R_F}{R_k}u_{ik}$</td>
+                <td>利用虚地和节点电流相加；平衡电阻取所有节点电阻并联。</td>
+              </tr>
+              <tr>
+                <td>同相求和</td>
+                <td>$u_o=\left(1+\dfrac{R_F}{R_1}\right)u_+$</td>
+                <td>先用节点法求 $u_+$，再乘同相比例增益。</td>
+              </tr>
+              <tr>
+                <td>三运放数据放大</td>
+                <td>$A_d=\left(1+\dfrac{2R_2}{R_1}\right)\dfrac{R_6}{R_4}$</td>
+                <td>对称条件 $R_2=R_3$、$R_4=R_5$、$R_6=R_7$；输入电阻高。</td>
+              </tr>
+              <tr>
+                <td>积分电路</td>
+                <td>$u_o(t)=-\dfrac1{RC}\displaystyle\int_{t_0}^{t}u_i\,\mathrm d\tau+u_o(t_0)$</td>
+                <td>时间常数 $\tau=RC$；矩形波可变为三角形波。</td>
+              </tr>
+              <tr>
+                <td>微分电路</td>
+                <td>$u_o=-RC\dfrac{\mathrm du_i}{\mathrm dt}$</td>
+                <td>输出正比于输入斜率；实际电路需限制高频噪声。</td>
+              </tr>
+              <tr>
+                <td>运算电路核对</td>
+                <td>$\text{先判负反馈}\rightarrow\text{虚短虚断}\rightarrow\text{KCL/动态方程}$</td>
+                <td>最后检查同相/反相符号、平衡电阻、输出摆幅和波形。</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -362,7 +412,7 @@
         <div class="section-heading">
           <div>
             <p class="eyebrow">ANSWER PROTOCOL</p>
-            <h2 id="examWorkflowTitle">六类题的落笔顺序</h2>
+            <h2 id="examWorkflowTitle">七类题的落笔顺序</h2>
           </div>
           <p>不确定时先写“判断依据—所用模型—计算结果—合理性检查”，过程本身就能拿分。</p>
         </div>
@@ -427,6 +477,17 @@
               <li>最后用 $u_o=A_{ud}u_{id}+A_{uc}u_{ic}$ 计算，并检查 CMRR、极性和单位。</li>
             </ol>
           </article>
+          <article>
+            <span>07 · 信号运算</span>
+            <h3>先认拓扑，再列节点方程</h3>
+            <ol>
+              <li>确认负反馈、线性区和输出未饱和，再写 $u_+\approx u_-$、$i_+\approx i_-\approx0$。</li>
+              <li>反相比例、同相比例和差分比例先看输入接哪一端、反馈元件和平衡电阻。</li>
+              <li>求和电路对虚地节点列 KCL；同相求和先求 $u_+$ 的等效电压。</li>
+              <li>积分、微分电路写出电容电压—电流关系，并标明初始条件和电流方向。</li>
+              <li>最后检查增益符号、时间常数、输出摆幅，以及矩形/正弦波经过积分或微分后的形状。</li>
+            </ol>
+          </article>
         </div>
       </section>
 
@@ -448,20 +509,22 @@
 
   <footer class="footer">
     <p>模拟电子技术互动复习站 · 内容整理自你提供的模电图片与笔记</p>
-    <p>知识卡 · 40 题通关自测 · 公式速查 · 解题流程 · 进度保存在当前浏览器</p>
+    <p>知识卡 · 48 题通关自测 · 公式速查 · 解题流程 · 进度保存在当前浏览器</p>
   </footer>
 
   <script defer src="./vendor/katex/katex.min.js"></script>
   <script defer src="./vendor/katex/contrib/auto-render.min.js"></script>
   <script defer src="../weekly-quiz.js?v=20261202-courseware"></script>
-  <script defer src="./js/course-data.js?v=20261202-courseware"></script>
-  <script defer src="./js/power-amplifier-data.js?v=20261202-courseware"></script>
-  <script defer src="./js/integrated-opamp-data.js?v=20261202-courseware"></script>
-  <script defer src="./js/quiz-data.js?v=20261202-courseware"></script>
-  <script defer src="./js/weekly-variants.js?v=20261202-courseware"></script>
-  <script defer src="./js/app.js?v=20261202-courseware"></script>
-  <script defer src="./js/practice.js?v=20261202-courseware"></script>
-  <script defer src="../knowledge-annotations.js?v=20261202-courseware"></script>
-  <script defer src="../portal-back.js?v=20261202-courseware"></script>
+  <script defer src="./js/course-data.js?v=20261208-signal-operations"></script>
+  <script defer src="./js/power-amplifier-data.js?v=20261208-signal-operations"></script>
+  <script defer src="./js/integrated-opamp-data.js?v=20261208-signal-operations"></script>
+  <script defer src="./js/signal-operation-data.js?v=20261208-signal-operations"></script>
+  <script defer src="./js/quiz-data.js?v=20261208-signal-operations"></script>
+  <script defer src="./js/quiz-signal-operation-data.js?v=20261208-signal-operations"></script>
+  <script defer src="./js/weekly-variants.js?v=20261208-signal-operations"></script>
+  <script defer src="./js/app.js?v=20261208-signal-operations"></script>
+  <script defer src="./js/practice.js?v=20261208-signal-operations"></script>
+  <script defer src="../knowledge-annotations.js?v=20261208-signal-operations"></script>
+  <script defer src="../portal-back.js?v=20261208-signal-operations"></script>
 </body>
 </html>
